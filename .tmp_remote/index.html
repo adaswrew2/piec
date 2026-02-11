@@ -1,0 +1,5037 @@
+<!DOCTYPE html>
+
+<html lang="pl">
+<head>
+<link rel="icon" href="data:,">
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<title>SURE Control — Panel</title>
+<style>
+    :root{
+      --bg0:#070b14; --bg1:#0b1220;
+      --text:#e5e7eb; --muted:#9ca3af; --line:rgba(255,255,255,.08);
+      --accent:#60a5fa; --accent2:#a78bfa;
+      --ok:#22c55e; --bad:#ef4444; --warn:#f59e0b;
+      --radius:18px;
+      --shadow: 0 14px 40px rgba(0,0,0,.45);
+      --shadow2: 0 10px 25px rgba(0,0,0,.35);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%; overflow-x:hidden;}
+    body{
+      margin:0; color:var(--text); font-family:var(--sans);
+      background:
+        radial-gradient(1200px 700px at 18% 6%, rgba(96,165,250,.18), transparent 62%),
+        radial-gradient(900px 600px at 92% 10%, rgba(167,139,250,.14), transparent 60%),
+        radial-gradient(800px 500px at 35% 95%, rgba(34,197,94,.08), transparent 58%),
+        linear-gradient(180deg, var(--bg0), var(--bg1));
+    }
+    .wrap{max-width:1240px;margin:0 auto;padding:22px 22px 28px;min-height:100%;display:flex;flex-direction:column;gap:16px}
+    .topbar{
+      display:flex;align-items:center;justify-content:space-between;gap:14px;
+      padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      box-shadow:var(--shadow2);backdrop-filter: blur(10px);
+    }
+    .brand{display:flex;align-items:center;gap:12px;min-width:260px}
+    .logo{
+      width:40px;height:40px;border-radius:14px;
+      background: linear-gradient(135deg, rgba(96,165,250,.95), rgba(167,139,250,.8));
+      box-shadow: 0 14px 26px rgba(96,165,250,.18);
+      flex:0 0 auto;
+    }
+    .title{display:flex;flex-direction:column;line-height:1.15;gap:3px}
+    .title b{font-size:14px;letter-spacing:.2px}
+    .title span{font-size:12px;color:var(--muted)}
+    .rightbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+    .chip{
+      display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:999px;
+      border:1px solid var(--line);background:rgba(0,0,0,.18);color:var(--muted);font-size:12px;white-space:nowrap;
+    }
+    .chip strong{color:#e2e8f0;font-weight:700}
+    .dot{width:9px;height:9px;border-radius:99px;background:var(--warn);box-shadow:0 0 0 4px rgba(245,158,11,.12)}
+    .btn{
+      border:1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      color:var(--text);padding:9px 12px;border-radius:12px;cursor:pointer;font-size:13px;
+    }
+    .btn:hover{border-color:rgba(96,165,250,.35)}
+    .btn.primary{border-color:rgba(96,165,250,.35);background: rgba(96,165,250,.10)}
+    .btn.ghost{background: rgba(0,0,0,.14)}
+    .btn.danger{border-color:rgba(239,68,68,.35);background: rgba(239,68,68,.10)}
+    .btn.danger.armed{border-color:rgba(239,68,68,.75);background: rgba(239,68,68,.18);color: rgba(255,255,255,.92);box-shadow: 0 0 0 1px rgba(239,68,68,.22) inset, 0 0 22px rgba(239,68,68,.22), 0 14px 40px rgba(0,0,0,.45)}
+
+    .btn.small{padding:7px 10px;font-size:12px;border-radius:999px}
+
+    .grid{display:grid;grid-template-columns: 1.08fr .92fr;gap:16px;align-items:stretch;flex:1}
+    @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+
+    .card{
+      border:1px solid var(--line);border-radius:var(--radius);
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      box-shadow:var(--shadow);padding:16px;backdrop-filter: blur(10px);
+    }
+    .cardHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+    .cardHead h2{margin:0;font-size:13px;letter-spacing:.2px;color:#dbeafe}
+    .cardHead .sub{margin-top:5px;font-size:12px;color:var(--muted);max-width:560px}
+    .headRight{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    .sep{width:1px;height:18px;background:rgba(255,255,255,.08);margin:0 2px}
+
+    .statusGrid{display:grid;grid-template-columns: 1.2fr .8fr;gap:12px;align-items:stretch}
+    @media (max-width:640px){ .statusGrid{grid-template-columns:1fr} }
+
+    .hero{
+      border:1px solid var(--line);border-radius:16px;background: rgba(0,0,0,.16);
+      padding:14px;display:flex;gap:14px;align-items:center;min-height:132px;
+    }
+    .gauge{
+      width:110px;height:110px;border-radius:999px;
+      background: conic-gradient(from 220deg, rgba(96,165,250,.95) var(--p), rgba(255,255,255,.08) 0);
+      position:relative;box-shadow: 0 14px 30px rgba(0,0,0,.35);flex:0 0 auto;
+    }
+    .gauge::after{
+      content:"";position:absolute; inset:10px;border-radius:999px;
+      background: radial-gradient(circle at 35% 25%, rgba(255,255,255,.10), rgba(0,0,0,.28));
+      border:1px solid rgba(255,255,255,.08);
+    }
+    .gaugeMid{
+      position:absolute; inset:10px; display:flex; align-items:center; justify-content:center;
+      font-family:var(--mono); font-size:12px; color:rgba(229,231,235,.86);
+      z-index:2; pointer-events:none;
+    }
+
+    /* --- Fan widget (dmuchawa %) — nad temperaturą główną --- */
+    .fanRow{
+      display:flex;
+      align-items:center;
+      gap:10px;
+      padding: 6px 10px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,.18);
+      background: rgba(255,255,255,.06);
+      box-shadow: 0 12px 22px rgba(0,0,0,.28);
+      width: fit-content;
+    }
+    .heroText .fanRow{
+      margin-bottom: 2px;
+    }
+    .fanPct{
+      font-family: var(--mono);
+      font-size: 22px;
+      font-weight: 800;
+      color: rgba(255,255,255,.92);
+      min-width: 64px;
+      text-align: left;
+      letter-spacing: .2px;
+      white-space: nowrap;
+    }
+    .fanSpin{
+      width: 28px;
+      height: 28px;
+      display:grid;
+      place-items:center;
+      transform-origin: 50% 50%;
+      animation: fanSpin var(--fanDur, 1.4s) linear infinite;
+      opacity: 1;
+      filter: drop-shadow(0 12px 18px rgba(0,0,0,.35));
+  color: rgba(255,255,255,.98);
+}
+    .fanSpin.off{
+      animation: none;
+      opacity: .60;
+      filter: none;
+    }
+    .fanSpin svg{ width: 100%; height: 100%; }
+    @keyframes fanSpin{ from{ transform: rotate(0deg); } to{ transform: rotate(360deg); } }
+    .heroText{display:flex;flex-direction:column;gap:6px;min-width:0}
+
+    /* --- Afterburner (przycisk + panel nastaw przy wykresie kołowym) --- */
+    .heroGaugeCol{
+      display:flex; flex-direction:column; gap:10px; align-items:stretch; flex:0 0 auto;
+    }
+    .heroGaugeCol .gauge{ align-self:center; }
+
+    .abWrap{
+      position: relative;
+      width: 100%;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:10px;
+    }
+
+    .abBtn{
+      width:150px;
+      padding:8px 10px;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.18);
+      color: rgba(229,231,235,.70);
+      font-weight:650;
+      letter-spacing:.2px;
+      opacity:.55;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+      white-space:nowrap;
+      transition: border-color .18s ease, box-shadow .18s ease, opacity .18s ease, color .18s ease, transform .12s ease;
+    }
+    .abBtn:hover{ opacity:.70; transform: translateY(-1px); }
+    .abBtn:active{ transform: translateY(0px); }
+    .abBtn.on{
+      opacity:1;
+      color: rgba(255,255,255,.88);
+      border-color: rgba(239,68,68,.60);
+      box-shadow:
+        0 0 0 1px rgba(239,68,68,.22),
+        0 10px 18px rgba(239,68,68,.10);
+    }
+
+
+    /* --- Praca state button (nad Afterburner) --- */
+    .workBtn{
+      opacity:1;
+      cursor: default;
+      border-color: rgba(59,130,246,.50);
+      background: rgba(255,255,255,.06);
+      color: rgba(255,255,255,.92);
+      box-shadow: 0 10px 18px rgba(59,130,246,.10);
+    }
+    .workBtn:hover{ opacity:1; transform:none; }
+    .workBtn:active{ transform:none; }
+    .workBtn:disabled{ opacity:1; }
+
+    .workLbl{ opacity:.78; font-weight:650; }
+
+    .workState{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.16);
+      background: rgba(0,0,0,.16);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: rgba(229,231,235,.95);
+      min-width: 110px; /* mieści "Podtrzymanie" */
+      text-align:center;
+      white-space:nowrap;
+    }
+
+    /* delikatne rozróżnienie stanów (opcjonalne, tylko wizualnie) */
+    .workBtn[data-work="Rozpalanie"]{ border-color: rgba(249,115,22,.65); box-shadow: 0 10px 18px rgba(249,115,22,.10); }
+    .workBtn[data-work="Dogrzewanie"]{ border-color: rgba(239,68,68,.60); box-shadow: 0 10px 18px rgba(239,68,68,.10); }
+    .workBtn[data-work="Podtrzymanie"]{ border-color: rgba(34,197,94,.55); box-shadow: 0 10px 18px rgba(34,197,94,.10); }
+    .workBtn[data-work="Wygaszanie"]{ border-color: rgba(148,163,184,.55); box-shadow: 0 10px 18px rgba(148,163,184,.10); }
+    .workBtn[data-work="Wyłączony"]{ border-color: rgba(255,255,255,.18); box-shadow: none; }
+    .workBtn[data-work="Manualna"]{ border-color: rgba(239,68,68,.78); box-shadow: 0 10px 18px rgba(239,68,68,.16), 0 0 0 1px rgba(239,68,68,.20); }
+    .workBtn[data-work="Manualna"] .workState{ border-color: rgba(239,68,68,.55); background: rgba(239,68,68,.14); }
+
+
+    .abState{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.06);
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: .2px;
+      color: rgba(229,231,235,.78);
+      opacity: .95;
+      line-height: 1.4;
+      min-width: 38px;
+      text-transform: uppercase;
+    }
+    .abBtn.on .abState{
+      border-color: rgba(239,68,68,.38);
+      background: rgba(239,68,68,.14);
+      color: rgba(255,255,255,.88);
+      box-shadow: 0 0 0 1px rgba(239,68,68,.10) inset;
+    }
+
+    .abToggle{
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(0,0,0,.18);
+      color: rgba(255,255,255,.85);
+      cursor: pointer;
+      user-select:none;
+    }
+    .abToggle input{ display:none; }
+    .abToggleTrack{
+      width: 38px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.14);
+      background: rgba(255,255,255,.08);
+      position: relative;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.25) inset;
+      transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+      flex: 0 0 auto;
+    }
+    .abToggleTrack::after{
+      content:"";
+      position:absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.78);
+      box-shadow: 0 8px 16px rgba(0,0,0,.28);
+      transition: transform .18s ease, background .18s ease;
+    }
+    .abToggleText{
+      font-size: 12px;
+      font-weight: 650;
+      letter-spacing: .2px;
+      opacity: .80;
+      min-width: 28px;
+      text-align: right;
+      text-transform: uppercase;
+    }
+    .abToggle input:checked + .abToggleTrack{
+      border-color: rgba(167,139,250,.50);
+      background: rgba(167,139,250,.18);
+      box-shadow: 0 0 0 1px rgba(167,139,250,.14) inset;
+    }
+    .abToggle input:checked + .abToggleTrack::after{
+      transform: translateX(18px);
+      background: rgba(255,255,255,.88);
+    }
+    .abToggle input:checked ~ .abToggleText{
+      opacity: .92;
+    }
+
+
+    .abPanel{
+      position: relative;
+      width: min(520px, 100%);
+      margin-top: 10px;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 18px;
+      background:
+        radial-gradient(120% 140% at 10% 0%, rgba(255,255,255,.08), rgba(255,255,255,0) 55%),
+        linear-gradient(180deg, rgba(15,22,35,.96), rgba(8,12,20,.94));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow:
+        0 0 0 1px rgba(0,0,0,.38) inset,
+        0 14px 46px rgba(0,0,0,.50);
+      overflow:hidden;
+      z-index: 60;
+      isolation: isolate;
+    }
+
+    .abSlot{
+      display:flex;
+      align-items:flex-start;
+      justify-content:flex-start;
+    }
+
+    .abPanel::before{
+      content:"";
+      position:absolute;
+      left:0; top:0; bottom:0;
+      width:4px;
+      background: linear-gradient(180deg, rgba(167,139,250,.95), rgba(167,139,250,.22));
+      opacity: .55;
+      pointer-events:none;
+    }
+    .abPanelHead{
+      position:relative;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:10px;
+      padding: 12px 12px 10px 16px;
+      background: rgba(255,255,255,.03);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .abPanelTitle{ font-weight:650; letter-spacing:.2px; }
+    .abPanelSub{ font-size:12px; opacity:.65; margin-top:2px; }
+    .abPanelBody{
+      padding: 10px 12px 12px;
+      display:grid;
+      gap:12px;
+      max-height: none;
+      overflow: visible;
+    }
+.tempBig{font-size:34px;font-weight:800;letter-spacing:.2px;line-height:1.0}
+    .meta{
+      font-size:12px;color:var(--muted);font-family:var(--mono);
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;
+    }
+
+    .miniCards{display:grid;grid-template-columns:1fr;gap:12px}
+    .mini{
+      border:1px solid var(--line);border-radius:16px;background: rgba(0,0,0,.16);
+      padding:12px;min-height:60px;display:flex;flex-direction:column;gap:6px;
+    }
+    .mini .label{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:space-between;gap:10px}
+    .pill{
+      font-size:11px;font-family:var(--mono);
+      border:1px solid rgba(255,255,255,.10);
+      border-radius:999px;padding:3px 8px;color:#cbd5e1;background:rgba(0,0,0,.16);
+    }
+    .mini .val{font-size:20px;font-weight:800}
+    .mini .val.on{color: var(--ok)}
+    .mini .val.off{color: rgba(229,231,235,.72)}
+    .mini .hint{font-size:12px;color:var(--muted)}
+
+    .raw{
+      margin-top:12px;font-family:var(--mono);font-size:12px;color:#cbd5e1;
+      background: rgba(0,0,0,.22);border:1px solid var(--line);border-radius:14px;
+      padding:10px;max-height:140px;overflow:auto;white-space:pre-wrap;
+    }
+
+    /* CHART */
+    .chartWrap{margin-top:12px;border:1px solid rgba(255,255,255,.06);border-radius:16px;background: rgba(0,0,0,.14);padding:12px}
+    .chartTop{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+    .chartTitle{display:flex;flex-direction:column;gap:4px}
+    .chartTitle b{font-size:12px;color:#dbeafe;letter-spacing:.2px}
+    .chartTitle span{font-size:12px;color:var(--muted)}
+    .chartControls{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .chartStats{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .badge{
+      font-family:var(--mono);font-size:12px;padding:7px 9px;border-radius:999px;
+      border:1px solid var(--line);background: rgba(0,0,0,.18);color: #cbd5e1;white-space:nowrap;
+    }
+    .legend{
+      display:flex; gap:8px; flex-wrap:wrap; align-items:center;
+      margin-top:8px;
+    }
+    .legendItem{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 8px; border-radius:999px;
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(0,0,0,.14);
+      font-size:12px; color:#cbd5e1; font-family:var(--mono);
+    }
+    .swatch{
+      width:10px;height:10px;border-radius:99px;border:1px solid rgba(255,255,255,.18);
+    }
+    .canvasBox{position:relative;width:100%;height:300px}
+    canvas{
+      width:100%;height:100%;display:block;border-radius:12px;border:1px solid rgba(255,255,255,.06);
+      background: rgba(7,11,20,.35);
+    }
+    .tooltip{
+      position:absolute;pointer-events:none;display:none;padding:8px 10px;border-radius:12px;
+      border:1px solid rgba(255,255,255,.10);background: rgba(15,23,42,.92);color:var(--text);
+      box-shadow: var(--shadow2);font-size:12px;font-family: var(--mono);
+      transform: translate(10px, -10px);white-space:nowrap;
+    }
+    .overlayNote{
+      position:absolute;left:12px;top:12px;
+      padding:6px 9px;border-radius:999px;
+      background: rgba(15,23,42,.86);
+      border:1px solid rgba(255,255,255,.10);
+      color:#cbd5e1;font-size:12px;font-family:var(--mono);
+      display:none;
+    }
+
+    /* Setpoints */
+    .form{display:grid;gap:12px;margin-top:6px}
+    .field{border:1px solid var(--line);border-radius:16px;background: rgba(0,0,0,.16);padding:12px}
+    .fieldTop{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:10px}
+    .fieldTop .name{font-size:12px;color:var(--muted)}
+    .fieldTop .range{font-size:12px;color:var(--muted);font-family:var(--mono)}
+    .control{display:flex;gap:10px;align-items:center}
+    input[type="number"]{
+      width:140px;padding:10px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.10);
+      background: rgba(15,23,42,.65);color:var(--text);font-size:14px;outline:none;
+    }
+    input[type="number"]:focus{border-color: rgba(96,165,250,.45);box-shadow: 0 0 0 3px rgba(96,165,250,.12)}
+    input[type="range"]{flex:1;accent-color: var(--accent2)}
+    .unit{font-size:12px;color:var(--muted)}
+    .bar{
+      display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;
+      margin-top:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06);
+    }
+    .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+    .footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:var(--muted);font-size:12px;padding:0 2px}
+
+    /* --- Setpoints accordion (układ jak kafelki w sterowaniu ręcznym) --- */
+    .spAccordion{
+      position: relative;
+      border: 1px solid rgba(255,255,255,.16);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(0,0,0,0));
+      overflow: hidden;
+      box-shadow:
+        0 0 0 1px rgba(0,0,0,.35) inset,
+        0 10px 26px rgba(0,0,0,.28);
+    }
+    .spAccordion[open]{
+      border-color: rgba(255,255,255,.24);
+      box-shadow:
+        0 0 0 1px rgba(0,0,0,.35) inset,
+        0 0 0 1px color-mix(in srgb, var(--accent2) 35%, transparent),
+        0 12px 32px rgba(0,0,0,.32);
+    }
+    .spAccordion::before{
+      content:"";
+      position:absolute;
+      left:0; top:0; bottom:0;
+      width:4px;
+      background: linear-gradient(180deg, var(--accent), var(--accent2));
+      opacity: .55;
+      pointer-events:none;
+    }
+    .spAccordion > summary{
+      list-style:none;
+      cursor:pointer;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding: 12px 12px 12px 16px;
+      user-select:none;
+      background: rgba(255,255,255,.03);
+      border-bottom: 1px solid rgba(255,255,255,.06);
+    }
+    .spAccordion > summary::-webkit-details-marker{ display:none; }
+    .spAccordionBody{ padding: 10px 12px 12px; display:grid; gap: 0; }
+    .spAccordion .groupCount{
+      font-size: 12px;
+      color: rgba(255,255,255,.78);
+      background: rgba(255,255,255,.06);
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 999px;
+      padding: 4px 8px;
+      flex: 0 0 auto;
+    }
+
+    /* żeby kontrolki w wierszach nie rozjeżdżały się na wąskich ekranach */
+    .mItem .control{ flex-wrap: wrap; justify-content:flex-end; }
+    .mItem .control input[type="range"]{ min-width: 180px; }
+
+    .toast{
+      position:fixed;right:18px;bottom:18px;background: rgba(15,23,42,.92);border: 1px solid var(--line);
+      border-radius: 16px;padding: 12px 12px;max-width: 420px;box-shadow: var(--shadow2);display:none;backdrop-filter: blur(10px);
+    }
+    
+  .toast.ok{ border-color: rgba(34,197,94,.45); box-shadow: 0 0 0 1px rgba(34,197,94,.18) inset, 0 14px 40px rgba(0,0,0,.45); }
+  .toast.err{ border-color: rgba(239,68,68,.45); box-shadow: 0 0 0 1px rgba(239,68,68,.18) inset, 0 14px 40px rgba(0,0,0,.45); }
+
+  .netStandby{
+    position: fixed; right: 16px; bottom: 16px; z-index: 1200;
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(10,14,22,.82);
+    border: 1px solid rgba(167,139,250,.35);
+    box-shadow: 0 14px 40px rgba(0,0,0,.45);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    color: #eaf1ff;
+    font-size: 12px;
+  }
+  .netStandby .spinner{
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,.20);
+    border-top-color: rgba(167,139,250,.95);
+    animation: spin 0.9s linear infinite;
+    flex: 0 0 auto;
+  }
+  .netStandby .txt{ line-height: 1.15; }
+  .netStandby .txt .t1{ font-weight: 700; font-size: 12px; }
+  .netStandby .txt .t2{ opacity: .75; margin-top: 2px; }
+  .hidden{ display:none !important; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+.toast b{display:block;font-size:13px;margin-bottom:4px}
+    .toast span{font-size:12px;color:var(--muted)}
+  
+/* --- Manual control drawer (non-blocking) --- */
+.drawer{
+  position: fixed;
+  right: 18px;
+  top: 92px;
+  bottom: 18px;
+  width: 420px;
+  max-width: calc(100vw - 36px);
+  background: rgba(10, 14, 24, .86);
+  border: 1px solid rgba(255,255,255,.09);
+  border-radius: 18px;
+  box-shadow: 0 18px 60px rgba(0,0,0,.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transform: translateX(110%);
+  transition: transform .22s ease;
+  pointer-events: none;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+.drawer.open{
+  transform: translateX(0);
+  pointer-events: auto;
+}
+.drawerHead{
+  padding: 14px 14px 10px;
+  display:flex;
+  align-items:flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  border-bottom: 1px solid rgba(255,255,255,.07);
+}
+    .drawerHeadBtns{ display:flex; align-items:center; gap:10px; }
+    .drawer.manualLocked .mItem{ opacity:.55; }
+    .drawer.manualLocked .toggle{ opacity:.55; }
+    .drawer.manualLocked select.chSel{ opacity:.55; }
+
+.drawerTitle{ font-weight: 700; letter-spacing: .2px; }
+.drawerSub{ color: rgba(255,255,255,.62); font-size: 12px; margin-top: 4px; line-height: 1.25; }
+.drawerBody{
+  padding: 12px;
+  overflow: auto;
+  flex: 1;
+}
+.drawerFoot{
+  padding: 10px 14px 14px;
+  border-top: 1px solid rgba(255,255,255,.07);
+}
+.drawer details{
+  position: relative;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 16px;
+  background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(0,0,0,0));
+  overflow: hidden;
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,.35) inset,
+    0 10px 26px rgba(0,0,0,.28);
+}
+.drawer details[open]{
+  border-color: rgba(255,255,255,.24);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,.35) inset,
+    0 0 0 1px color-mix(in srgb, var(--accent2) 35%, transparent),
+    0 12px 32px rgba(0,0,0,.32);
+}
+.drawer details::before{
+  content:"";
+  position:absolute;
+  left:0;
+  top:0;
+  bottom:0;
+  width:4px;
+  background: linear-gradient(180deg, var(--accent), var(--accent2));
+  opacity: .55;
+  pointer-events:none;
+}
+.drawer summary,
+.drawer .mItem{
+  position: relative;
+}
+.drawer summary{ padding-left: 16px; }
+.drawer .mItem{ padding-left: 16px; }
+
+.drawer summary{
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 12px;
+  user-select: none;
+  background: rgba(255,255,255,.03);
+  border-bottom: 1px solid rgba(255,255,255,.06);
+}
+.drawer details[open] > summary{
+  background: rgba(255,255,255,.04);
+  border-bottom-color: rgba(255,255,255,.08);
+}
+.drawer summary:hover{ background: rgba(255,255,255,.05); }
+.drawer summary::-webkit-details-marker{ display:none; }
+
+.drawer .groupAccent{
+  width: 6px;
+  height: 30px;
+  border-radius: 6px;
+  background: var(--ga, rgba(173,141,255,.9));
+  box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 0 18px rgba(173,141,255,.18);
+  flex: 0 0 auto;
+}
+.drawer .groupText{ flex: 1; min-width: 0; }
+.drawer .groupCount{
+  font-size: 12px;
+  color: rgba(255,255,255,.78);
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.10);
+  border-radius: 999px;
+  padding: 4px 8px;
+  flex: 0 0 auto;
+}
+.drawer .groupTitle{
+  font-weight: 650;
+}
+.drawer .groupHint{
+  color: rgba(255,255,255,.55);
+  font-size: 12px;
+}
+.mItem{
+  display:flex;
+  align-items:center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-top: 1px solid rgba(255,255,255,.06);
+}
+.mLeft{ min-width: 0; }
+.mLabel{ font-weight: 600; }
+.mMeta{
+  display:flex;
+  gap: 8px;
+  align-items:center;
+  color: rgba(255,255,255,.55);
+  font-size: 12px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+.chSel{
+  background: rgba(255,255,255,.06);
+  border: 1px solid rgba(255,255,255,.10);
+  color: rgba(255,255,255,.9);
+  border-radius: 10px;
+  padding: 4px 8px;
+  outline: none;
+}
+.badge{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(255,255,255,.05);
+}
+.badgeDot{ width: 7px; height:7px; border-radius: 50%; background: rgba(255,255,255,.35); }
+.badge.on .badgeDot{ background: rgba(167, 139, 250, .95); }
+
+    /* Pump badges: green dot when relay ON (independent of the switch) */
+    #pumpsGrid .badge.on .badgeDot{
+      background: rgba(34,197,94,.95);
+      box-shadow: 0 0 0 3px rgba(34,197,94,0.16);
+    }
+    #pumpsGrid .badge.on{
+      border-color: rgba(34,197,94,0.35);
+    }
+.badge.off .badgeDot{ background: rgba(255,255,255,.25); }
+
+/* Toggle switch */
+.toggle{
+  position: relative;
+  width: 44px;
+  height: 26px;
+  flex: 0 0 auto;
+}
+.toggle input{ display:none; }
+.toggle .track{
+  position:absolute; inset:0;
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.12);
+  border-radius: 999px;
+  transition: background .16s ease, border-color .16s ease;
+}
+.toggle .track:after{
+  content:"";
+  position:absolute;
+  top: 3px; left: 3px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.88);
+  box-shadow: 0 6px 16px rgba(0,0,0,.35);
+  transition: transform .16s ease;
+}
+.toggle input:checked + .track{
+  background: rgba(167, 139, 250, .35);
+  border-color: rgba(167, 139, 250, .55);
+}
+.toggle input:checked + .track:after{
+  transform: translateX(18px);
+}
+.btn.sm{ padding: 8px 10px; font-size: 12px; }
+
+
+
+/* --- Mobile fine-tuning (iPhone / narrow screens) --- */
+@media (max-width: 520px) {
+  .wrap{ padding: 14px 12px 18px; }
+  .topbar{ flex-direction: column; align-items: stretch; gap: 10px; }
+  .brand{ min-width: 0; width: 100%; }
+  .rightbar{ width: 100%; justify-content: flex-start; }
+  .rightbar .btn{ flex: 1 1 auto; min-width: 120px; }
+  .chip{ max-width: 100%; white-space: normal; }
+  .meta{ white-space: normal; word-break: break-word; }
+  .kpi{ font-size: 42px; }
+  .gauge{ width: 110px; height: 110px; }
+  .drawer{ width: min(92vw, 420px); }
+}
+@media (max-width: 420px) {
+  .rightbar .btn{ min-width: 0; }
+  .rightbar{ gap: 8px; }
+  .rightbar .chip{ font-size: 12px; padding: 6px 10px; }
+}
+
+
+    /* --- Afterburner: stabilny układ (input + suwak w jednej linii) --- */
+    .abPanel .mItem .control{
+      display: grid;
+      grid-template-columns: 120px minmax(220px, 1fr) 24px;
+      align-items: center;
+      column-gap: 10px;
+    }
+    .abPanel .mItem .control input[type="number"]{
+      width: 120px;
+      max-width: 45vw;
+    }
+    .abPanel .mItem .control input[type="range"]{
+      width: 100%;
+      min-width: 220px;
+      max-width: 560px;
+    }
+    .abPanel .mItem .control .unit{
+      min-width: 18px;
+      text-align: right;
+    }
+    @media (max-width: 520px){
+      .abPanel .mItem{ flex-direction: column; align-items: stretch; }
+      .abPanel .mItem .control{
+        grid-template-columns: 1fr;
+        row-gap: 10px;
+      }
+      .abPanel .mItem .control .unit{ text-align: left; opacity: .9; }
+    }
+.abPanel .mItem .control input[type="number"]{
+      width: 120px;
+      max-width: 45vw;
+    }
+    .abPanel .mItem .control .unit{
+      min-width: 18px;
+      text-align: right;
+    }
+
+  
+    /* --- Temperatures section under chart --- */
+    .tempsWrap{
+      margin-top: 12px;
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 16px;
+      background: rgba(0,0,0,.12);
+      padding: 10px 12px 12px;
+      box-shadow: 0 0 0 1px rgba(0,0,0,.25) inset;
+    }
+    .tempsHead{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      gap:12px;
+      margin-bottom: 10px;
+    }
+    .tempsHead b{ font-size:13px; letter-spacing:.2px; }
+    .tempsHead span{ font-size:12px; color: var(--muted); }
+    .tempsGrid{
+      display:grid;
+      grid-template-columns: repeat(3, minmax(120px, 1fr));
+      gap: 6px;
+    }
+    @media (max-width: 980px){
+      .tempsGrid{ grid-template-columns: repeat(2, minmax(120px, 1fr));
+  gap: 6px;
+}
+    }
+    @media (max-width: 520px){
+      .tempsGrid{ grid-template-columns: 1fr; }
+    }
+    .tCard{
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 12px;
+      background: rgba(0,0,0,.14);
+      padding: 6px 6px;
+      display:grid;
+      gap: 6px;
+    }
+    .tTop{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 8px;
+    }
+    .tName{
+      font-weight: 650;
+      font-size: 12px;
+      display:flex;
+      align-items:center;
+      gap: 6px;
+    }
+    .tSwatch{
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.35);
+      box-shadow: 0 0 0 1px rgba(0,0,0,.35) inset;
+      flex: 0 0 8px;
+    }
+    .tToggle{
+      display:inline-flex;
+      align-items:center;
+      gap: 6px;
+      font-size: 11px;
+      color: rgba(229,231,235,.85);
+      opacity: .88;
+      user-select:none;
+      cursor:pointer;
+      padding: 3px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.03);
+    }
+    .tToggle input{ accent-color: color-mix(in srgb, var(--accent2) 70%, white); }
+    .tVal{
+      display:flex;
+      align-items:baseline;
+      justify-content:space-between;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0px;
+  line-height: 1.05;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+    .tUnit{
+      font-size: 10px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+  
+    .legendItem.disabled{ opacity: .35; }
+  
+    /* Collapsible Temperatures */
+    .tempsWrap{ margin-top: 12px; }
+    .tempsToggle{
+      width: 100%;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      color: rgba(255,255,255,0.92);
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease;
+      text-align: left;
+    }
+    .tempsToggle:hover{
+      background: rgba(255,255,255,0.045);
+      border-color: rgba(255,255,255,0.12);
+    }
+    .tempsToggleLeft b{ display:block; font-size: 14px; letter-spacing:.2px; }
+    .tempsToggleLeft span{ display:block; margin-top:2px; font-size: 12px; color: rgba(255,255,255,0.65); }
+    .tempsBody{ margin-top: 10px; }
+    .tempsBody.isCollapsed{ display:none; }
+
+
+    /* Collapsible Pumps (quick controls) */
+    .pumpsWrap{ margin-top: 12px; }
+    .pumpsToggle{
+      width: 100%;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.08);
+      background: rgba(255,255,255,0.03);
+      color: rgba(255,255,255,0.92);
+      cursor: pointer;
+      transition: border-color .15s ease, background .15s ease;
+      text-align: left;
+    }
+    .pumpsToggle:hover{
+      background: rgba(255,255,255,0.045);
+      border-color: rgba(255,255,255,0.12);
+    }
+    .pumpsToggleLeft b{ display:block; font-size: 14px; letter-spacing:.2px; }
+    .pumpsToggleLeft span{ display:block; margin-top:2px; font-size: 12px; color: rgba(255,255,255,0.65); }
+    .pumpsBody{ margin-top: 10px; }
+    .pumpsBody.isCollapsed{ display:none; }
+
+    .pumpsGrid{
+      display:grid;
+      grid-template-columns:repeat(auto-fit, minmax(170px, 1fr));
+      gap:10px;
+      align-items:stretch;
+    }
+    .pCard{
+      border: 1px solid rgba(255,255,255,.10);
+      border-radius: 12px;
+      background: rgba(0,0,0,.14);
+      padding: 10px 10px;
+      display:flex;
+      flex-direction:column;
+      justify-content:space-between;
+      gap: 10px;
+      min-height: 98px;
+    }
+    .pTop{
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap: 8px;
+    }
+    .pName{
+      font-weight: 700;
+      font-size: 12px;
+      display:flex;
+      align-items:flex-start;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+    .pSwatch{
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.35);
+      box-shadow: 0 0 0 1px rgba(0,0,0,.35) inset;
+      flex: 0 0 8px;
+      margin-top: 3px;
+    }
+    .pLabel{
+      display:block;
+      font-size: 13px;
+      line-height: 1.15;
+      white-space: normal;
+      overflow: visible;
+    }
+    .pBottom{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap: 10px;
+    }
+    .pState{
+      font-size: 14px;
+      font-weight: 850;
+      letter-spacing: .25px;
+    }
+    .pState.on{ color: rgba(167,139,250,.95); }
+    .pState.off{ color: rgba(255,255,255,.75); }
+
+
+    /* Operator cleanup: hide developer-only elements */
+    .devOnly{ display:none !important; }
+
+    /* Lock (anti-accidental change) */
+    .lockBtn{
+      height: 32px;
+      min-width: 44px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.035);
+      color: rgba(255,255,255,0.92);
+      cursor: pointer;
+      line-height: 1;
+      font-size: 20px; /* większa, czytelniejsza kłódka */
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: border-color .15s ease, background .15s ease, box-shadow .15s ease, opacity .15s ease, transform .12s ease;
+      user-select: none;
+    }
+    .lockBtn:hover{
+      background: rgba(255,255,255,0.05);
+      border-color: rgba(255,255,255,0.16);
+    }
+    .lockBtn.small{ height: 30px; min-width: 40px; padding: 0 12px; font-size: 19px; }
+    .lockBtn.unlocked{
+      border-color: rgba(186,160,255,0.70);
+      background: rgba(186,160,255,0.10);
+      box-shadow: 0 0 0 3px rgba(186,160,255,0.18);
+      transform: scale(1.04); /* „mocniej otwarta” */
+    }
+
+    /* Dim locked groups (header stays crisp) */
+    #setpointsCard.isLocked .form,
+    #setpointsCard.isLocked .bar,
+    #setpointsCard.isLocked .spAccordionBody{
+      opacity: 0.55;
+      filter: saturate(0.85);
+    }
+    #afterburnerMenu.isLocked .abPanelBody{
+      opacity: 0.55;
+      filter: saturate(0.85);
+    }
+    .abHeadRight{ display:flex; align-items:center; gap:8px; }
+
+
+    #rawBox{ display:none !important; }
+    #mockBtn{ display:none !important; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.badge.pending .badgeDot{
+  width: 12px;
+  height: 12px;
+  background: transparent;
+  border: 2px solid rgba(255,255,255,.25);
+  border-top-color: rgba(239,68,68,.90);
+  border-radius: 999px;
+  animation: spin .8s linear infinite;
+}
+
+.btn.iconOnly{padding:10px 12px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1}
+.drawer.sys{max-width:540px}
+</style>
+<style id="sure-ui-override">
+/* Compact 4-up temperature tiles with full labels */
+
+/* Grid: 4 per row (responsive down) */
+#tempsGrid{
+  display:grid !important;
+  grid-template-columns:repeat(4, minmax(170px, 1fr)) !important;
+  gap:10px !important;
+  align-items:stretch !important;
+}
+
+#pumpsGrid{
+  display:grid !important;
+  grid-template-columns:repeat(4, minmax(170px, 1fr)) !important;
+  gap:10px !important;
+  align-items:stretch !important;
+}
+@media (max-width: 1100px){
+  #pumpsGrid{ grid-template-columns:repeat(2, minmax(170px, 1fr)) !important; }
+}
+@media (max-width: 620px){
+  #pumpsGrid{ grid-template-columns:repeat(1, minmax(170px, 1fr)) !important; }
+}
+
+#pumpsGrid .pCard{
+  width:100% !important;
+  aspect-ratio: 1.6 / 1 !important;
+  border-radius:14px !important;
+  min-height:0 !important;
+}
+
+@media (max-width: 1100px){
+  #tempsGrid{ grid-template-columns:repeat(2, minmax(170px, 1fr)) !important; }
+}
+@media (max-width: 620px){
+  #tempsGrid{ grid-template-columns:repeat(1, minmax(170px, 1fr)) !important; }
+}
+
+/* Card: smaller and less empty space (square-ish, but shorter) */
+#tempsGrid .tCard{
+  width:100% !important;
+  aspect-ratio: 1.6 / 1 !important; /* shorter than perfect square */
+  padding:10px 10px !important;
+  border-radius:14px !important;
+  display:flex !important;
+  flex-direction:column !important;
+  justify-content:space-between !important;
+  min-height:0 !important;
+}
+
+/* Header: allow label wrapping instead of ellipsis */
+#tempsGrid .tTop{
+  display:flex !important;
+  align-items:flex-start !important;
+  justify-content:space-between !important;
+  gap:8px !important;
+  margin-bottom:4px !important;
+}
+#tempsGrid .tName{
+  display:flex !important;
+  align-items:flex-start !important;
+  gap:8px !important;
+  flex:1 1 auto !important;
+  min-width:0 !important;
+}
+#tempsGrid .tLabel{
+  display:block !important;
+  font-size:13px !important;
+  line-height:1.15 !important;
+  white-space:normal !important;
+  overflow:visible !important;
+  text-overflow:clip !important;
+}
+#tempsGrid .tToggle{
+  flex:0 0 auto !important;
+  font-size:12px !important;
+  padding:4px 8px !important;
+  border-radius:999px !important;
+}
+
+/* Value line: number + unit close together */
+#tempsGrid .tVal{
+  font-size:22px !important;
+  line-height:1.0 !important;
+  display:flex !important;
+  justify-content:flex-start !important;
+  gap:6px !important;
+  align-items:baseline !important;
+}
+#tempsGrid .tUnit, #tempsGrid .unit{ font-size:11.5px !important; }
+
+/* Keep hidden sensors hidden */
+.tCard[data-series="tunel_tyl_c"],
+.tCard[data-series="p_bufor_c"]{ display:none !important; }
+
+.btn.iconOnly{padding:10px 12px;min-width:44px;display:inline-flex;align-items:center;justify-content:center;font-size:18px;line-height:1}
+.drawer.sys{max-width:540px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="topbar">
+<div class="brand">
+<div class="logo"></div>
+<div class="title">
+<b>SURE Control</b>
+<span>Sterowanie STM32 (H755) — panel operatora</span>
+</div>
+</div>
+<div class="rightbar">
+<div class="chip" title="Stan połączenia i odświeżanie">
+<div class="dot" id="connDot"></div>
+<span id="connText">Łącze: nieustalone</span>
+<span class="sep"></span>
+<span>last: <strong id="lastAge">-</strong></span>
+<span class="badge" id="poll">live: 2s • history: 60s</span>
+</div>
+<button class="btn ghost" id="refreshBtn">Odśwież</button>
+<button class="btn ghost" id="manualBtn" title="Panel sterowania ręcznego (bez blokowania dashboardu)">Sterowanie ręczne</button>
+      <button class="btn ghost iconOnly" id="sysBtn" title="Nastawy systemowe" aria-controls="sysDrawer" aria-expanded="false" type="button">⚙</button>
+<button class="devOnly" id="mockBtn" title="Wymusza mock wyłącznie w przeglądarce (UI).">Mock: OFF</button>
+</div>
+</div>
+<aside aria-hidden="true" class="drawer" id="manualDrawer">
+<div class="drawerHead">
+<div>
+<div class="drawerTitle">Sterowanie ręczne</div>
+<div class="drawerSub">Szybkie przełączanie wyjść w grupach. Panel wysuwa się z prawej strony i nie blokuje dashboardu.</div>
+</div>
+<div class="drawerHeadBtns">
+<button aria-pressed="false" class="btn danger sm" id="manualArmBtn" title="Odblokuj sterowanie ręczne" type="button"><span id="manualArmText">Ręczne: OFF</span></button>
+<button class="btn ghost sm" id="manualClose" title="Zamknij">✕</button>
+</div>
+</div>
+<div class="drawerBody" id="manualList"></div>
+<div class="drawerFoot">
+<div class="muted small">API: POST <code>/api/rl/1/&lt;kanał&gt;/&lt;0|1&gt;</code>. Mapowanie kanałów zapisuje się lokalnie w przeglądarce.</div>
+</div>
+</aside>
+
+<aside aria-hidden="true" class="drawer sys" id="sysDrawer">
+  <div class="drawerHead">
+    <div>
+      <div class="drawerTitle">Nastawy systemowe</div>
+      <div class="drawerSub">Limity i parametry globalne (zabezpieczenia, zraszacze). Wartości zapisują się jak pozostałe nastawy.</div>
+    </div>
+    <div class="drawerHeadBtns">
+      <button class="lockBtn" id="sysLockProxy" title="Odblokuj edycję (tylko nastawy systemowe)" aria-pressed="true" type="button" data-lock-toggle="1">🔒</button>
+      <button class="btn ghost sm" id="sysClose" title="Zamknij" type="button">✕</button>
+    </div>
+  </div>
+  <div class="drawerBody" id="sysBody">
+
+    <details open>
+      <summary>
+        <div>
+          <div style="font-weight:650;letter-spacing:.2px;">Limity i zabezpieczenia</div>
+          <div style="font-size:12px;opacity:.65;margin-top:2px;">Max pieca, przesyp podajnika, max dmuchawy</div>
+        </div>
+        <span class="groupCount">3</span>
+      </summary>
+      <div class="spAccordionBody">
+        <div class="mItem">
+<div class="mLeft">
+<div class="mLabel">Temperatura max pieca</div>
+<div class="mMeta"><span class="badge">min 20</span><span class="badge">max 110</span></div>
+</div>
+<div class="control">
+<input id="sp_max" max="110" min="20" step="0.1" type="number"/>
+<input id="sp_max_slider" max="110" min="20" step="0.5" type="range"/>
+<span class="unit">°C</span>
+</div>
+</div>
+        <div class="mItem">
+<div class="mLeft">
+<div class="mLabel">Temp. przesypu podajnika</div>
+<div class="mMeta"><span class="badge">min 30</span><span class="badge">max 120</span></div>
+</div>
+<div class="control">
+<input id="sp_feeder" max="120" min="30" step="0.1" type="number"/>
+<input id="sp_feeder_slider" max="120" min="30" step="0.5" type="range"/>
+<span class="unit">°C</span>
+</div>
+</div>
+        <div class="mItem">
+<div class="mLeft">
+<div class="mLabel">Max moc dmuchawy</div>
+<div class="mMeta"><span class="badge">0–100</span><span class="badge">%</span></div>
+</div>
+<div class="control">
+<input id="sp_fan_max" max="100" min="0" step="1" type="number"/>
+<input id="sp_fan_max_slider" max="100" min="0" step="1" type="range"/>
+<span class="unit">%</span>
+</div>
+</div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>
+        <div>
+          <div style="font-weight:650;letter-spacing:.2px;">Zraszacze</div>
+          <div style="font-size:12px;opacity:.65;margin-top:2px;">Tunel i zbiornik</div>
+        </div>
+        <span class="groupCount">3</span>
+      </summary>
+      <div class="spAccordionBody">
+        <div class="mItem">
+  <div class="mLeft">
+    <div class="mLabel">Temperatura zraszacza tunelu</div>
+    <div class="mMeta">
+      <span class="badge">min 0</span><span class="badge">max 120</span><span class="badge">0 = wył.</span>
+    </div>
+  </div>
+  <div class="control">
+    <input id="sp_tunel_sprinkler_temp" type="number" min="0" max="120" step="0.1" value="0" />
+    <input id="sp_tunel_sprinkler_temp_slider" type="range" min="0" max="120" step="0.1" value="0" />
+    <span class="unit">°C</span>
+  </div>
+</div>
+        <div class="mItem">
+  <div class="mLeft">
+    <div class="mLabel">Czas działania zraszacza tunelu</div>
+    <div class="mMeta">
+      <span class="badge">min 0</span><span class="badge">max 600</span><span class="badge">0 = wył.</span>
+    </div>
+  </div>
+  <div class="control">
+    <input id="sp_tunel_sprinkler_on" type="number" min="0" max="600" step="1" value="0" />
+    <input id="sp_tunel_sprinkler_on_slider" type="range" min="0" max="600" step="1" value="0" />
+    <span class="unit">s</span>
+  </div>
+</div>
+        <div class="mItem">
+  <div class="mLeft">
+    <div class="mLabel">Czas działania zraszacza zbiornika</div>
+    <div class="mMeta">
+      <span class="badge">min 0</span><span class="badge">max 600</span><span class="badge">0 = wył.</span>
+    </div>
+  </div>
+  <div class="control">
+    <input id="sp_zbiornik_sprinkler_on" type="number" min="0" max="600" step="1" value="0" />
+    <input id="sp_zbiornik_sprinkler_on_slider" type="range" min="0" max="600" step="1" value="0" />
+    <span class="unit">s</span>
+  </div>
+</div>
+      </div>
+    </details>
+
+  </div>
+  <div class="drawerFoot">
+    <div class="muted small">Uwaga: żeby wartości były widoczne na innych urządzeniach, muszą być obsługiwane przez backend (/api/setpoints).</div>
+  </div>
+</aside>
+
+<div class="grid">
+<!-- STATUS -->
+<div class="card">
+<div class="cardHead">
+<div>
+<h2>Status bieżący</h2>
+<div class="sub">Zmiana wartości jest automatycznie zapisywana i wysyłana do sterownika STM (z krótkim debounce, aby nie spamować i nie powodować „bouncing”).</div>
+</div>
+<div class="headRight">
+<span class="badge devOnly">/api/status</span>
+<span class="badge devOnly">/api/history</span>
+<span class="badge" title="Aktualne nastawy (overlay na wykresie)">SP: <span id="spBadge">-</span></span>
+</div>
+</div>
+<div class="statusGrid">
+<div class="hero">
+<div class="heroGaugeCol">
+<div class="gauge" id="gauge" style="--p: 0deg">
+<div class="gaugeMid"><span id="gaugeMid">--</span></div>
+</div>
+<div class="abWrap"> <button class="abBtn workBtn" id="workBtn" title="Aktualny stan pracy" type="button"><span class="workState" id="workState">--</span>
+</button>
+<button aria-controls="afterburnerMenu" aria-expanded="false" aria-pressed="false" class="abBtn" id="afterburnerBtn" type="button"><span class="abBtnText">Afterburner</span><span class="abState" id="afterburnerState">OFF</span></button>
+<div class="abPanel" hidden="" id="afterburnerMenu">
+<div class="abPanelHead">
+<div>
+<div class="abPanelTitle">Nastawy Afterburner</div>
+<div class="abPanelSub">Parametry dodatkowego dopalania.</div>
+</div>
+<div class="abHeadRight"><button aria-pressed="false" class="lockBtn small" data-lock-toggle="1" id="lockAfterburnerBtn" title="Odblokuj edycję nastaw Afterburner" type="button">🔒</button><span class="groupCount">4</span></div>
+</div>
+<div class="abPanelBody">
+<div class="mItem abEnableItem">
+<div class="mLeft">
+<div class="mLabel">Afterburner</div>
+<div class="mMeta"><span class="badge">ON/OFF</span></div>
+</div>
+<div class="control">
+<label class="abToggle" title="Włącza/wyłącza Afterburner (stan jest wysyłany w /api/setpoints)">
+<input id="ab_enable" type="checkbox"/>
+<span aria-hidden="true" class="abToggleTrack"></span>
+<span class="abToggleText" id="ab_enable_text">OFF</span>
+</label>
+</div>
+</div>
+<div class="mItem">
+<div class="mLeft">
+<div class="mLabel">Różnica termopar</div>
+<div class="mMeta"><span class="badge">2–50</span><span class="badge">°C</span></div>
+</div>
+<div class="control">
+<input id="ab_tc_delta" max="50" min="2" step="0.1" type="number"/>
+<input id="ab_tc_delta_slider" max="50" min="2" step="0.5" type="range"/>
+<span class="unit">°C</span>
+</div>
+</div>
+<div class="mItem">
+<div class="mLeft">
+<div class="mLabel">Min. czas przerwy</div>
+<div class="mMeta"><span class="badge">10–60</span><span class="badge">sek</span></div>
+</div>
+<div class="control">
+<input id="ab_min_off" max="60" min="10" step="1" type="number"/>
+<input id="ab_min_off_slider" max="60" min="10" step="1" type="range"/>
+<span class="unit">s</span>
+</div>
+</div>
+<div class="mItem">
+<div class="mLeft">
+<div class="mLabel">Czas podawania</div>
+<div class="mMeta"><span class="badge">3–30</span><span class="badge">sek</span></div>
+</div>
+<div class="control">
+<input id="ab_feed_on" max="30" min="3" step="0.1" type="number"/>
+<input id="ab_feed_on_slider" max="30" min="3" step="0.5" type="range"/>
+<span class="unit">s</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="heroText">
+<div class="fanRow" title="Max moc dmuchawy (nastawa)">
+<div aria-hidden="true" class="fanSpin off" id="fanSpin" style="--fanDur: 2.60s">
+<!-- License: Apache. Made by grommet: https://github.com/grommet/grommet-icons -->
+<svg aria-hidden="true" fill="none" viewbox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+<g stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+<rect height="20" rx="1" width="20" x="2" y="2"></rect>
+<rect height="20" rx="10" width="20" x="2" y="2"></rect>
+<!-- narożniki (statyczne) -->
+<path clip-rule="evenodd" d="M3.5 5C4.32843 5 5 4.32843 5 3.5C5 2.67157 4.32843 2 3.5 2C2.67157 2 2 2.67157 2 3.5C2 4.32843 2.67157 5 3.5 5Z" fill-rule="evenodd"></path>
+<path clip-rule="evenodd" d="M3.5 22C4.32843 22 5 21.3284 5 20.5C5 19.6716 4.32843 19 3.5 19C2.67157 19 2 19.6716 2 20.5C2 21.3284 2.67157 22 3.5 22Z" fill-rule="evenodd"></path>
+<path clip-rule="evenodd" d="M20.5 22C21.3284 22 22 21.3284 22 20.5C22 19.6716 21.3284 19 20.5 19C19.6716 19 19 19.6716 19 20.5C19 21.3284 19.6716 22 20.5 22Z" fill-rule="evenodd"></path>
+<path clip-rule="evenodd" d="M20.5 5C21.3284 5 22 4.32843 22 3.5C22 2.67157 21.3284 2 20.5 2C19.6716 2 19 2.67157 19 3.5C19 4.32843 19.6716 5 20.5 5Z" fill-rule="evenodd"></path>
+</g>
+<!-- rotor (obracany) -->
+<g class="fanRotor" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">
+<path d="M14.9999 9.50009C15.4999 9.16675 15.8999 7.80009 15.4999 7.00009C15.0999 6.20009 13.3334 5.66674 13.0001 5.50007"></path>
+<path d="M14 10.5001C15.5001 8.5001 14.0001 7.00006 11.5 5.5001C9.95405 4.57263 13.4999 4.00009 16.0001 6.00009C17.8751 7.49994 17 8.50009 14 11.5001V10.5001Z"></path>
+<path d="M8.98522 14.402C8.48522 14.7353 8.08522 16.102 8.48522 16.902C8.88522 17.702 10.6517 18.2354 10.9851 18.402"></path>
+<path d="M9.98516 13.402C8.48509 15.402 9.98504 16.902 12.4852 18.402C14.0311 19.3295 10.4852 19.902 7.98502 17.902C6.11005 16.4022 6.98516 15.402 9.98516 12.402V13.402Z"></path>
+<path d="M9.54159 8.94372C9.20826 8.44372 7.84159 8.04372 7.04159 8.44372C6.24159 8.84372 5.70824 10.6102 5.54157 10.9435"></path>
+<path d="M10.5416 9.94366C8.54161 8.44359 7.04156 9.94354 5.54161 12.4437C4.61413 13.9896 4.04159 10.4437 6.04159 7.94352C7.54145 6.06854 8.5416 6.94366 11.5416 9.94366H10.5416Z"></path>
+<path d="M14.4436 14.9584C14.7769 15.4584 16.1436 15.8584 16.9436 15.4584C17.7436 15.0584 18.2769 13.2919 18.4436 12.9586"></path>
+<path d="M13.4436 13.9584C15.4436 15.4585 16.9436 13.9586 18.4436 11.4584C19.371 9.91249 19.9436 13.4584 17.9436 15.9586C16.4437 17.8336 15.4436 16.9584 12.4436 13.9584H13.4436Z"></path>
+<path clip-rule="evenodd" d="M12 14C13.1046 14 14 13.1046 14 12C14 10.8954 13.1046 10 12 10C10.8954 10 10 10.8954 10 12C10 13.1046 10.8954 14 12 14Z" fill-rule="evenodd"></path>
+</g>
+</svg>
+</div>
+<div class="fanPct"><span id="fanPct">--</span>%</div>
+</div>
+<div class="tempBig"><span id="temp">--.-</span>°C</div>
+<div class="meta devOnly">source=<span id="source">-</span>, ts=<span id="ts">-</span></div>
+<div class="meta devOnly">STM: <span id="stmHost">192.168.50.2</span>:<span id="stmPort">5000</span></div>
+</div>
+</div>
+<div class="miniCards">
+<div class="mini">
+<div class="label">
+<span>Wyjście R1</span>
+<span class="pill" id="r1Hint">podajnik</span>
+</div>
+<div class="val off" id="r1">-</div>
+<div class="hint">stan logiczny wyjścia (ON/OFF)</div>
+</div>
+</div>
+</div>
+<div class="abSlot" id="afterburnerSlot"></div>
+<div class="chartWrap">
+<div class="chartTop">
+<div class="chartTitle">
+<b>Wykres temperatury pieca</b>
+<span>Zakres do 7 dni wstecz. Linie poziome pokazują nastawy: Cel / Max pieca.</span>
+<div class="legend">
+<span class="legendItem" id="leg_temp"><span class="swatch" style="background:rgba(167,139,250,0.95)"></span>Piec</span>
+<span class="legendItem"><span class="swatch" style="background:rgba(96,165,250,0.95)"></span>Cel</span>
+<span class="legendItem"><span class="swatch" style="background:rgba(239,68,68,0.95)"></span>Max</span>
+</div>
+</div>
+<div class="chartControls">
+<span class="badge">zakres:</span>
+<button class="btn small ghost" data-range="1">1h</button>
+<button class="btn small ghost" data-range="6">6h</button>
+<button class="btn small ghost" data-range="24">24h</button>
+<button class="btn small primary" data-range="168">7d</button>
+</div>
+<div class="chartStats">
+<span class="badge">min: <span id="stMin">-</span>°C</span>
+<span class="badge">max: <span id="stMax">-</span>°C</span>
+<span class="badge">ostatnia: <span id="stLast">-</span>°C</span>
+<span class="badge">pkt: <span id="stPts">-</span></span>
+</div>
+</div>
+<div class="canvasBox">
+<canvas id="tempChart"></canvas>
+<div class="overlayNote" id="chartNote"></div>
+<div class="tooltip" id="tip"></div>
+</div>
+<div class="tempsWrap">
+<button aria-expanded="false" class="tempsToggle" id="tempsToggle" type="button">
+<div class="tempsToggleLeft">
+<b>Temperatury</b>
+<span>Włącz wybrane czujniki do wykresu.</span>
+</div>
+<span class="badge" id="tempsCount">0</span>
+</button>
+<div class="tempsBody" id="tempsBody">
+<div class="tempsGrid" id="tempsGrid">
+<div class="tCard" data-series="temp_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(167,139,250,0.95)"></span><span class="tLabel">Piec</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_piec" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_piec">-</span><span class="tUnit">°C</span></div>
+</div>
+<div class="tCard" data-series="tunel_srodek_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(16,185,129,0.95)"></span><span class="tLabel">Tunel środek</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_tunel_mid" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_tunel_mid">-</span><span class="tUnit">°C</span></div>
+</div>
+<div class="tCard" data-series="tunel_przod_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(59,130,246,0.95)"></span><span class="tLabel">Tunel przód</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_tunel_front" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_tunel_front">-</span><span class="tUnit">°C</span></div>
+</div>
+<div class="tCard" data-series="cwu_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(244,114,182,0.95)"></span><span class="tLabel">CWU</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_cwu" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_cwu">-</span><span class="tUnit">°C</span></div>
+</div>
+<div class="tCard" data-series="bufor_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(245,158,11,0.95)"></span><span class="tLabel">Bufor</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_bufor" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_bufor">-</span><span class="tUnit">°C</span></div>
+</div>
+<div class="tCard" data-series="spaliny_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(239,68,68,0.95)"></span><span class="tLabel">Spaliny</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_spaliny" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_spaliny">-</span><span class="tUnit">°C</span></div>
+</div>
+<div class="tCard" data-series="p_dom_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(147,197,253,0.95)"></span><span class="tLabel">P Dom</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_p_dom" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_p_dom">-</span><span class="tUnit">°C</span></div>
+</div>
+<div class="tCard" data-series="p_cyrkulacja_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(96,165,250,0.95)"></span><span class="tLabel">P Cyrkulacja</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_p_cyrk" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_p_cyrk">-</span><span class="tUnit">°C</span></div>
+</div>
+<div class="tCard" data-series="p_warsztat_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(52,211,153,0.95)"></span><span class="tLabel">P Warsztat</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_p_warsztat" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_p_warsztat">-</span><span class="tUnit">°C</span></div>
+</div>
+<div class="tCard" data-series="p_psiarnia_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(34,197,94,0.95)"></span><span class="tLabel">P Psiarnia</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_p_psiarnia" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_p_psiarnia">-</span><span class="tUnit">°C</span></div>
+</div>
+<div class="tCard" data-series="p_cwu_c">
+<div class="tTop">
+<div class="tName"><span class="tSwatch" data-color="rgba(244,114,182,0.95)"></span><span class="tLabel">P CWU</span></div>
+<label class="tToggle" title="Pokaż na wykresie">
+<input id="ser_p_cwu" type="checkbox"/>
+<span>wykres</span>
+</label>
+</div>
+<div class="tVal"><span id="t_p_cwu">-</span><span class="tUnit">°C</span></div>
+</div>
+
+<!-- NEW: Zewnętrzne + paliwo -->
+<div class="tCard" data-series="zew_temp_c">
+  <div class="tTop">
+    <div class="tName"><span class="tSwatch" data-color="rgba(34,211,238,0.95)"></span><span class="tLabel">Zewnątrz</span></div>
+    <label class="tToggle" title="Pokaż na wykresie">
+      <input id="ser_zew_temp" type="checkbox"/>
+      <span>wykres</span>
+    </label>
+  </div>
+  <div class="tVal"><span id="t_zew_temp">-</span><span class="tUnit">°C</span></div>
+</div>
+
+<div class="tCard" data-series="zew_rh_pct">
+  <div class="tTop">
+    <div class="tName"><span class="tSwatch" data-color="rgba(34,211,238,0.55)"></span><span class="tLabel">Wilg. zew.</span></div>
+    <label class="tToggle" title="Wykres wilgotności będzie dodany osobno">
+      <input id="ser_zew_rh" type="checkbox"/>
+      <span style="opacity:.55">wykres</span>
+    </label>
+  </div>
+  <div class="tVal"><span id="t_zew_rh">-</span><span class="tUnit">%</span></div>
+</div>
+
+<div class="tCard" data-series="fuel_temp_c">
+  <div class="tTop">
+    <div class="tName"><span class="tSwatch" data-color="rgba(251,191,36,0.95)"></span><span class="tLabel">Paliwo</span></div>
+    <label class="tToggle" title="Pokaż na wykresie">
+      <input id="ser_fuel_temp" type="checkbox"/>
+      <span>wykres</span>
+    </label>
+  </div>
+  <div class="tVal"><span id="t_fuel_temp">-</span><span class="tUnit">°C</span></div>
+</div>
+
+<div class="tCard" data-series="fuel_rh_pct">
+  <div class="tTop">
+    <div class="tName"><span class="tSwatch" data-color="rgba(251,191,36,0.55)"></span><span class="tLabel">Wilg. paliwa</span></div>
+    <label class="tToggle" title="Wykres wilgotności będzie dodany osobno">
+      <input id="ser_fuel_rh" type="checkbox"/>
+      <span style="opacity:.55">wykres</span>
+    </label>
+  </div>
+  <div class="tVal"><span id="t_fuel_rh">-</span><span class="tUnit">%</span></div>
+</div>
+
+</div>
+</div>
+</div>
+</div>
+
+
+<div class="pumpsWrap">
+  <button aria-expanded="false" class="pumpsToggle" id="pumpsToggle" type="button">
+    <div class="pumpsToggleLeft">
+      <b>Pompy obiegowe</b>
+      <span>Szybkie włączanie/wyłączanie obiegów. Stan pobierany z STM.</span>
+    </div>
+    <span class="badge" id="pumpsCount">0</span>
+  </button>
+  <div class="pumpsBody" id="pumpsBody">
+    <div class="pumpsGrid" id="pumpsGrid">
+
+      <div class="pCard" data-key="dom_co">
+        <div class="pTop">
+          <div class="pName"><span class="pSwatch" style="background:rgba(167,139,250,0.95)"></span><span class="pLabel">Dom CO</span></div>
+          <label class="toggle" title="Włącz/Wyłącz">
+            <input id="pump_dom_co" type="checkbox" data-ch="7" />
+            <span class="track"></span>
+          </label>
+        </div>
+        <div class="pBottom">
+          <div class="pState off" id="pstate_dom_co">WYŁ</div>
+          <span class="badge off" id="pbadge_dom_co"><span class="badgeDot"></span><span id="pbadge_txt_dom_co">R7</span></span>
+        </div>
+      </div>
+
+      <div class="pCard" data-key="dom_podl">
+        <div class="pTop">
+          <div class="pName"><span class="pSwatch" style="background:rgba(96,165,250,0.95)"></span><span class="pLabel">Dom podłogówka</span></div>
+          <label class="toggle" title="Włącz/Wyłącz">
+            <input id="pump_dom_podl" type="checkbox" data-ch="8" />
+            <span class="track"></span>
+          </label>
+        </div>
+        <div class="pBottom">
+          <div class="pState off" id="pstate_dom_podl">WYŁ</div>
+          <span class="badge off" id="pbadge_dom_podl"><span class="badgeDot"></span><span id="pbadge_txt_dom_podl">R8</span></span>
+        </div>
+      </div>
+
+      <div class="pCard" data-key="warsztat_co">
+        <div class="pTop">
+          <div class="pName"><span class="pSwatch" style="background:rgba(52,211,153,0.95)"></span><span class="pLabel">Warsztat CO</span></div>
+          <label class="toggle" title="Włącz/Wyłącz">
+            <input id="pump_warsztat_co" type="checkbox" data-ch="9" />
+            <span class="track"></span>
+          </label>
+        </div>
+        <div class="pBottom">
+          <div class="pState off" id="pstate_warsztat_co">WYŁ</div>
+          <span class="badge off" id="pbadge_warsztat_co"><span class="badgeDot"></span><span id="pbadge_txt_warsztat_co">R9</span></span>
+        </div>
+      </div>
+
+      <div class="pCard" data-key="warsztat_htr">
+        <div class="pTop">
+          <div class="pName"><span class="pSwatch" style="background:rgba(34,197,94,0.95)"></span><span class="pLabel">Warsztat nagrzewnica</span></div>
+          <label class="toggle" title="Włącz/Wyłącz">
+            <input id="pump_warsztat_htr" type="checkbox" data-ch="10" />
+            <span class="track"></span>
+          </label>
+        </div>
+        <div class="pBottom">
+          <div class="pState off" id="pstate_warsztat_htr">WYŁ</div>
+          <span class="badge off" id="pbadge_warsztat_htr"><span class="badgeDot"></span><span id="pbadge_txt_warsztat_htr">R10</span></span>
+        </div>
+      </div>
+
+      <div class="pCard" data-key="psiarnia_co">
+        <div class="pTop">
+          <div class="pName"><span class="pSwatch" style="background:rgba(244,114,182,0.95)"></span><span class="pLabel">Psiarnia CO</span></div>
+          <label class="toggle" title="Włącz/Wyłącz">
+            <input id="pump_psiarnia_co" type="checkbox" data-ch="11" />
+            <span class="track"></span>
+          </label>
+        </div>
+        <div class="pBottom">
+          <div class="pState off" id="pstate_psiarnia_co">WYŁ</div>
+          <span class="badge off" id="pbadge_psiarnia_co"><span class="badgeDot"></span><span id="pbadge_txt_psiarnia_co">R11</span></span>
+        </div>
+      </div>
+
+      <div class="pCard" data-key="psiarnia_podl">
+        <div class="pTop">
+          <div class="pName"><span class="pSwatch" style="background:rgba(245,158,11,0.95)"></span><span class="pLabel">Psiarnia podłogówka</span></div>
+          <label class="toggle" title="Włącz/Wyłącz">
+            <input id="pump_psiarnia_podl" type="checkbox" data-ch="12" />
+            <span class="track"></span>
+          </label>
+        </div>
+        <div class="pBottom">
+          <div class="pState off" id="pstate_psiarnia_podl">WYŁ</div>
+          <span class="badge off" id="pbadge_psiarnia_podl"><span class="badgeDot"></span><span id="pbadge_txt_psiarnia_podl">R12</span></span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="raw devOnly" id="rawBox" style="display:none"></div>
+<div class="footer" style="margin-top:12px">
+<div><span class="devOnly">Projekt: STM32 NUCLEO-H755ZI-Q ↔ Raspberry Pi</span></div>
+<div class="badge"><span class="devOnly">UI: /ui</span></div>
+</div>
+</div>
+<!-- SETPOINTS -->
+<div class="card" id="setpointsCard">
+<div class="cardHead">
+<div>
+<h2>Nastawy</h2>
+<div class="sub">„Zapisz” aktualizuje API. „Zastosuj” symuluje wysyłkę do STM (mock). Nastawy są też nakładane na wykres jako linie poziome.</div>
+</div>
+<div class="headRight">
+<span class="badge devOnly">/api/setpoints</span>
+<span class="badge off" id="dirtyBadge" style="display:none"><span class="badgeDot"></span><span id="dirtyBadgeTxt">OK</span></span>
+<button aria-pressed="false" class="lockBtn" data-lock-toggle="1" id="lockSetpointsBtn" title="Odblokuj edycję nastaw" type="button">🔒</button>
+</div>
+</div>
+<div class="form">
+<div class="field">
+<div class="fieldTop">
+<div class="name">Temperatura zadana</div>
+<div class="range">min 20 / max 90</div>
+</div>
+<div class="control">
+<input id="sp_target" max="90" min="20" step="0.1" type="number"/>
+<input id="sp_target_slider" max="90" min="20" step="0.5" type="range"/>
+<span class="unit">°C</span>
+</div>
+</div>
+<details class="spAccordion">
+<summary>
+<div>
+<div style="font-weight:650;letter-spacing:.2px;">Nastawy</div>
+<div style="font-size:12px;opacity:.65;margin-top:2px;">Parametry cyklu (czasy podawania i przerwy)</div>
+</div>
+<span class="groupCount">4</span>
+</summary>
+<div class="spAccordionBody">
+<div class="mItem">
+<div class="mLeft">
+<div class="mLabel">Czas podawania (praca)</div>
+<div class="mMeta"><span class="badge">0–60</span><span class="badge">sek</span></div>
+</div>
+<div class="control">
+<input id="sp_feed_on_work" max="60" min="0" step="0.1" type="number"/>
+<input id="sp_feed_on_work_slider" max="60" min="0" step="0.5" type="range"/>
+<span class="unit">s</span>
+</div>
+</div>
+<div class="mItem">
+<div class="mLeft">
+<div class="mLabel">Czas podawania (podtrzymanie)</div>
+<div class="mMeta"><span class="badge">0–60</span><span class="badge">sek</span></div>
+</div>
+<div class="control">
+<input id="sp_feed_on_hold" max="60" min="0" step="0.1" type="number"/>
+<input id="sp_feed_on_hold_slider" max="60" min="0" step="0.5" type="range"/>
+<span class="unit">s</span>
+</div>
+</div>
+<div class="mItem">
+<div class="mLeft">
+<div class="mLabel">Czas przerwy (praca)</div>
+<div class="mMeta"><span class="badge">0–600</span><span class="badge">sek</span></div>
+</div>
+<div class="control">
+<input id="sp_feed_off_work" max="600" min="0" step="1" type="number"/>
+<input id="sp_feed_off_work_slider" max="600" min="0" step="5" type="range"/>
+<span class="unit">s</span>
+</div>
+</div>
+<div class="mItem">
+<div class="mLeft">
+<div class="mLabel">Czas przerwy (podtrzymanie)</div>
+<div class="mMeta"><span class="badge">0–600</span><span class="badge">sek</span></div>
+</div>
+<div class="control">
+<input id="sp_feed_off_hold" max="600" min="0" step="1" type="number"/>
+<input id="sp_feed_off_hold_slider" max="600" min="0" step="5" type="range"/>
+<span class="unit">s</span>
+</div>
+</div>
+</div>
+</details>
+<div class="bar">
+<div class="row">
+<button class="btn primary" id="saveBtn">Zapisz</button>
+<button class="btn primary" id="applyBtn">Zastosuj</button>
+</div>
+<div class="badge">last save: <span id="lastSave">-</span></div>
+</div>
+<div class="footer">
+<div><span class="devOnly">Walidacja zakresów po stronie API</span></div>
+<div class="badge">/api/setpoints/apply</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="toast" id="toast">
+<b id="toastTitle">Info</b>
+<span id="toastMsg">...</span>
+</div>
+<div aria-live="polite" class="netStandby hidden" id="netStandby">
+<div aria-hidden="true" class="spinner"></div>
+<div class="txt">
+<div class="t1">Standby</div>
+<div class="t2">Brak połączenia z API / STM</div>
+</div>
+</div>
+<script>
+    // ------------------- SETTINGS -------------------
+    const LIVE_POLL_MS = 2000;
+  // Connection indicator smoothing (useful when the browser-PC <-> Pi link is lossy)
+  const CONN_OK_STALE_S  = 10; // keep showing OK while last good sample is <= 10s old
+  const CONN_WARN_FAILS  = 6;  // show WARN after N consecutive request failures
+  const CONN_BAD_FAILS   = 10; // show BAD after N consecutive request failures
+
+const HISTORY_POLL_EVERY = 5; // co ile ticków odświeżać historię (LIVE_POLL_MS*5 ≈ 10s)
+
+let __pollTickN = 0;
+let __tickInFlight = false;
+let __statusInFlight = false;
+             // status tick
+    const HISTORY_FETCH_EVERY_S = 60;      // max raz na 60s pełna seria
+    const CHART_MAX_POINTS = 3000;
+
+    let forceMockUi = false;
+    let rangeHours = 24;
+    const RANGE_KEY = 'sure_range_hours';
+
+    // Chart state
+    let chartPoints = []; // [{ts, temp_c}]
+    let hover = { active:false, idx:-1 };
+
+    const canvas = document.getElementById('tempChart');
+    const tip = document.getElementById('tip');
+    const chartNote = document.getElementById('chartNote');
+
+    // --- Extra temperature channels (tiles + optional chart series) ---
+    const EXTRA_SERIES = [      { key:'tunel_srodek_c',   label:'Tunel środek',  color:'rgba(16,185,129,0.95)', cb:'ser_tunel_mid',   val:'t_tunel_mid' },
+      { key:'tunel_przod_c', label:'Tunel przód',   color:'rgba(59,130,246,0.95)', cb:'ser_tunel_front', val:'t_tunel_front' },
+      { key:'cwu_c',         label:'CWU',          color:'rgba(244,114,182,0.95)', cb:'ser_cwu',         val:'t_cwu' },
+      { key:'bufor_c',       label:'Bufor',        color:'rgba(245,158,11,0.95)',  cb:'ser_bufor',       val:'t_bufor' },
+      { key:'spaliny_c',     label:'Spaliny',      color:'rgba(239,68,68,0.95)',   cb:'ser_spaliny',     val:'t_spaliny' },
+      { key:'p_dom_c', label:'P Dom', color:'rgba(147,197,253,0.95)', cb:'ser_p_dom', val:'t_p_dom' },
+      { key:'p_cyrkulacja_c', label:'P Cyrkulacja', color:'rgba(96,165,250,0.95)', cb:'ser_p_cyrk', val:'t_p_cyrk' },
+      { key:'p_warsztat_c', label:'P Warsztat', color:'rgba(52,211,153,0.95)', cb:'ser_p_warsztat', val:'t_p_warsztat' },
+      { key:'p_psiarnia_c', label:'P Psiarnia', color:'rgba(34,197,94,0.95)', cb:'ser_p_psiarnia', val:'t_p_psiarnia' },
+      { key:'p_cwu_c', label:'P CWU', color:'rgba(244,114,182,0.95)', cb:'ser_p_cwu', val:'t_p_cwu' },
+
+      { key:'zew_temp_c', label:'Zewnątrz', color:'rgba(34,211,238,0.95)', cb:'ser_zew_temp', val:'t_zew_temp' },
+      { key:'fuel_temp_c', label:'Paliwo', color:'rgba(251,191,36,0.95)', cb:'ser_fuel_temp', val:'t_fuel_temp' },
+      { key:'zew_rh_pct', label:'Wilg. zew.', color:'rgba(34,211,238,0.85)', cb:'ser_zew_rh', val:'t_zew_rh', unit:'%' },
+      { key:'fuel_rh_pct', label:'Wilg. paliwa', color:'rgba(251,191,36,0.85)', cb:'ser_fuel_rh', val:'t_fuel_rh', unit:'%' }
+
+
+    ];
+    // --- Tile-only metrics (inne jednostki, np. % wilgotności) ---
+    const EXTRA_TILES = [
+      { key:'zew_rh_pct', keys:['zew_rh_pct','outdoor_rh_pct','outdoor_humidity_pct','humidity_outdoor_pct','zew_humidity_pct','zew_wilg_pct','wilg_zew_pct'], val:'t_zew_rh' },
+      { key:'fuel_rh_pct', keys:['fuel_rh_pct','fuel_humidity_pct','paliwo_rh_pct','paliwo_wilg_pct','wilg_paliwa_pct','fuel_rh','paliwo_wilg'], val:'t_fuel_rh' },
+    ];
+
+
+
+    // --- Spike guard: usuwa niefizyczne skoki temperatur (np. błędny odczyt / glitch) ---
+    // Limity w °C/s (możesz podnieść/obniżyć wg realnej bezwładności instalacji)
+    const SPIKE_LIMITS_C_PER_S = {
+temp_c: 1.0,          // temp pieca
+      tunel_srodek_c: 3.0,
+      tunel_przod_c: 3.0,
+      cwu_c: 1.5,
+      bufor_c: 1.0,
+      spaliny_c: 30.0,
+      p_dom_c: 1.5,
+      p_cyrkulacja_c: 1.5,
+      p_warsztat_c: 1.5,
+      p_psiarnia_c: 1.5,
+      p_cwu_c: 1.5,
+      zew_temp_c: 0.05,      // temp zewnętrzna
+      fuel_temp_c: 0.2,      // temp paliwa
+
+    };
+
+    function _tsToSec(ts){
+      const n = Number(ts);
+      if(!isFinite(n)) return NaN;
+      return (n > 1e12) ? (n/1000.0) : n; // ms -> s (jeśli kiedyś się pojawi)
+    }
+
+    function sanitizeHistoryPoints(points){
+      if(!Array.isArray(points) || points.length < 2) return Array.isArray(points) ? points : [];
+      const keys = ['temp_c', ...EXTRA_SERIES.map(s=>s.key)];
+
+      // kopia płytka (nie modyfikujemy oryginalnych obiektów)
+      const out = points.map(p => ({...p}));
+
+      function _median(arr){
+        const a = arr.slice().sort((x,y)=>x-y);
+        const n = a.length;
+        if(!n) return undefined;
+        const mid = Math.floor(n/2);
+        return (n%2===1) ? a[mid] : (a[mid-1] + a[mid]) / 2;
+      }
+
+      for(const key of keys){
+        const limit = SPIKE_LIMITS_C_PER_S[key];
+        if(!limit) continue;
+
+        // baseline: mediana z pierwszych kilku próbek (eliminuje startowy glitch)
+        const firstVals = [];
+        let firstT;
+        for(let i=0;i<out.length && firstVals.length < 5;i++){
+          const t = _tsToSec(out[i].ts);
+          const v = Number(out[i][key]);
+          if(isFinite(t) && isFinite(v)){
+            if(firstT === undefined) firstT = t;
+            firstVals.push(v);
+          }
+        }
+
+        let prevV = _median(firstVals);
+        let prevT = firstT;
+
+        if(prevV !== undefined){
+          // wyrównaj pierwsze punkty do baseline (eliminuje startowy spike)
+          for(let i=0,done=0;i<out.length && done<3;i++){
+            const v = Number(out[i][key]);
+            if(isFinite(v)){
+              out[i][key] = prevV;
+              done++;
+            }
+          }
+        }
+
+        for(let i=0;i<out.length;i++){
+          const t = _tsToSec(out[i].ts);
+          const vRaw = Number(out[i][key]);
+          if(!isFinite(t) || !isFinite(vRaw)) continue;
+
+          if(prevV === undefined || prevT === undefined){
+            prevV = vRaw; prevT = t;
+            continue;
+          }
+
+          const dt = Math.max(0.001, t - prevT);
+          const maxJump = limit * dt;
+
+          const dv = vRaw - prevV;
+          if(Math.abs(dv) > maxJump){
+            const vClamped = prevV + Math.sign(dv) * maxJump;
+            out[i][key] = vClamped;
+            prevV = vClamped;
+            prevT = t;
+          } else {
+            prevV = vRaw; prevT = t;
+          }
+        }
+      }
+
+      return out;
+    }
+
+
+    let extraSeriesEnabled = {};
+    function _loadExtraSeriesPrefs(){
+      try{
+        const raw = localStorage.getItem('sure_extra_series');
+        if(raw) extraSeriesEnabled = JSON.parse(raw) || {};
+      }catch(_e){}
+    }
+    function _saveExtraSeriesPrefs(){
+      try{ localStorage.setItem('sure_extra_series', JSON.stringify(extraSeriesEnabled)); }catch(_e){}
+    }
+
+    const __tempHold = {
+      values: Object.create(null),
+      ts: Object.create(null),
+      maxAgeMs: 15000
+    };
+
+    function _setTempVal(id, v){
+      const el = document.getElementById(id);
+      if(!el) return;
+      const now = Date.now();
+      const n = Number(v);
+      if(isFinite(n)){
+        __tempHold.values[id] = n;
+        __tempHold.ts[id] = now;
+        el.textContent = n.toFixed(1);
+        return;
+      }
+
+      const prev = Number(__tempHold.values[id]);
+      const prevTs = Number(__tempHold.ts[id] || 0);
+      if(isFinite(prev) && prevTs > 0 && (now - prevTs) <= __tempHold.maxAgeMs){
+        el.textContent = prev.toFixed(1);
+        return;
+      }
+
+      el.textContent = '-';
+      return;
+    }
+
+    function _pickFirst(obj, keys){
+      for(const k of keys){
+        if(obj && obj[k] !== undefined && obj[k] !== null) return obj[k];
+      }
+      return undefined;
+    }
+
+    
+    // --- DS18B20 8ch mapping (D1..D8 in received_raw) ---
+    // Mapowanie wg ustaleń:
+    // D1 = temp pieca, D2 = CWU, D3 = P CWU, D4 = P Cyrkulacja, D5 = P Dom, D6 = P Warsztat, D7 = P Psiarnia
+    const DS18_MAP = {
+      // UWAGA: D1..D3 są używane przez moduły Modbus (Spaliny/Tunel przód/Tunel środek).
+      // Jeśli przywrócisz DS18B20, wysyłaj je jako D4.. (żeby nie kolidowały z D1..D3).
+      4: 'cwu_c',
+      5: 'p_cwu_c',
+      6: 'p_cyrkulacja_c',
+      7: 'p_dom_c',
+      8: 'p_warsztat_c',
+      9: 'p_psiarnia_c',
+      10: 'bufor_c',
+    };
+
+    function _parseDs18FromRaw(raw){
+      const out = {};
+      if(typeof raw !== 'string' || !raw) return out;
+      // Akceptujemy format: D1=23.4 (różne odstępy / CRLF / przecinek)
+      const reLine = /(?:^|[\r\n])\s*[dD]\s*(\d{1,2})\s*=\s*([-+]?\d+(?:[\.,]\d+)?)\s*(?=[\r\n]|$)/g;
+      let m;
+      while((m = reLine.exec(raw)) !== null){
+        const ch = Number(m[1]);
+        const v = Number(String(m[2]).replace(',', '.'));
+        if(!Number.isFinite(ch) || !Number.isFinite(v)) continue;
+        out[ch] = v;
+      }
+      return out;
+    }
+
+    function _applyDs18Mapping(obj){
+      if(!obj || typeof obj !== 'object') return obj;
+      const d = _parseDs18FromRaw(obj.received_raw);
+      if(!d || Object.keys(d).length === 0) return obj;
+
+      for(const [chStr, key] of Object.entries(DS18_MAP)){
+        const ch = Number(chStr);
+        if(!Number.isFinite(ch)) continue;
+        if(d[ch] === undefined) continue;
+        obj[key] = d[ch];
+      }
+      return obj;
+    }
+
+function updateTempTilesFromStatus(s){
+      _applyDs18Mapping(s);
+      // temp pieca
+      _setTempVal('t_piec', _pickFirst(s, ['temp_c','temp','piec_c','t_piec','t_temp_c']));
+
+      for(const it of EXTRA_SERIES){
+        if(!it || !it.key) continue;
+        const v = _pickFirst(s, [it.key, 't_'+it.key, it.key.replace(/_c$/,''), 't_'+it.key.replace(/_c$/,'')]);
+        _setTempVal(it.val, v);
+      }
+          // tile-only (np. wilgotność %) – bez wykresu temperatur
+      if (typeof EXTRA_TILES !== 'undefined' && Array.isArray(EXTRA_TILES)) {
+        for(const it of EXTRA_TILES){
+          const v = _pickFirst(s, it.keys || [it.key, 't_'+it.key]);
+          _setTempVal(it.val, v);
+        }
+      }
+
+}
+
+    function initExtraTempsUi(){
+      _loadExtraSeriesPrefs();
+
+      // set swatch colors
+      document.querySelectorAll('.tSwatch[data-color]').forEach(sw=>{
+        sw.style.background = sw.getAttribute('data-color');
+      });
+
+      for(const it of EXTRA_SERIES){
+        if(!it || !it.key) continue;
+        const cb = it.cb ? document.getElementById(it.cb) : null;
+        if(!cb) continue;
+        const has = Object.prototype.hasOwnProperty.call(extraSeriesEnabled, it.key);
+        const st = has ? !!extraSeriesEnabled[it.key] : (it.key === 'temp_c');
+        extraSeriesEnabled[it.key] = st;
+        cb.checked = st;
+        cb.addEventListener('change', ()=>{
+          extraSeriesEnabled[it.key] = cb.checked;
+          _saveExtraSeriesPrefs();
+          drawChart();
+        });
+      }
+      
+
+    function updateLegendState(){
+      const el = document.getElementById('leg_temp');
+      if(!el) return;
+      const on = (extraSeriesEnabled['temp_c'] !== false);
+      el.classList.toggle('disabled', !on);
+    }
+// temp pieca toggle (główna seria)
+      const cbPiec = document.getElementById('ser_piec');
+      if(cbPiec){
+        if(extraSeriesEnabled['temp_c'] === undefined) extraSeriesEnabled['temp_c'] = true;
+        cbPiec.checked = !!extraSeriesEnabled['temp_c'];
+        cbPiec.addEventListener('change', ()=>{
+          extraSeriesEnabled['temp_c'] = cbPiec.checked;
+          _saveExtraSeriesPrefs();
+          updateLegendState();
+          drawChart();
+        });
+      } else {
+        if(extraSeriesEnabled['temp_c'] === undefined) extraSeriesEnabled['temp_c'] = true;
+      }
+
+      updateLegendState();
+
+    }
+
+
+    // History fetch + stride info (z /api/history)
+    let lastHistoryFetchAt = 0;      // epoch seconds
+    let historySamplePeriodS = 2;    // z API: sample_period_s
+    let historyStride = 1;           // z API: stride
+
+    // Setpoints cache (dla overlay + mock logic)
+    let currentSetpoints = {
+      temp_target_c: 60.0,
+      temp_feeder_alarm_c: 85.0,  // UI: “Temp. przesypu podajnika”
+      temp_boiler_max_c: 90.0,
+
+      feed_on_work_s: 8,
+      feed_on_hold_s: 3,
+      feed_off_work_s: 25,
+      feed_off_hold_s: 60,
+      fan_max_pct: 80,
+
+      // Afterburner (opcjonalne)
+      afterburner_enabled: 0,
+      afterburner_feed_on_s: 6,
+      afterburner_feed_off_s: 40,
+      afterburner_tc_delta_c: 10,
+      afterburner_min_off_s: 20
+
+    };
+    let lastSetpointsFetchAt = 0;
+
+    // Setpoints sync timestamps (multi-client UI refresh)
+    let setpointsApiUpdatedAt = 0;      // last updated_at seen from /api/setpoints
+    let setpointsUiAppliedAt = 0;       // last updated_at applied to inputs
+
+    // ---------------- MOCK HISTORY (UI) ----------------
+    const MOCK_PERIOD_S = 2;
+    const MOCK_KEEP_HOURS = 24;
+    let mockSeries = [];          // pełna historia 24h (2s)
+    let mockTemp = 55.0;          // ostatnia temp
+    let mockR1 = 0, mockR2 = 0;   // opcjonalnie
+
+    function _clamp(v,a,b){ return Math.max(a, Math.min(b, v)); }
+
+    function getSP(){
+      // Preferuj wartości z UI (bieżące), a w razie braku – cache z API
+      const elT = document.getElementById('sp_target');
+      const elM = document.getElementById('sp_max');
+      const uiT = elT ? Number(elT.value) : NaN;
+      const uiM = elM ? Number(elM.value) : NaN;
+      return {
+        target: Number.isFinite(uiT) ? uiT : Number(currentSetpoints.temp_target_c || 60),
+        alarm:  Number(currentSetpoints.temp_feeder_alarm_c || 85),
+        max:    Number.isFinite(uiM) ? uiM : Number(currentSetpoints.temp_boiler_max_c || 90),
+      };
+    }
+
+    function initMockSeriesIfNeeded(){
+      if(mockSeries.length > 0) return;
+
+      const now = Date.now()/1000;
+      const start = now - MOCK_KEEP_HOURS*3600;
+
+      const sp = getSP();
+      let t = sp.target + (Math.random()*6 - 3);
+
+      mockSeries = [];
+      for(let ts = start; ts <= now; ts += MOCK_PERIOD_S){
+        const wave = Math.sin((ts-start)/(3600*2) * Math.PI) * 0.15;
+        t += (Math.random()-0.5)*0.25 + wave;
+        t = _clamp(t, 20, 95);
+        mockSeries.push({
+          ts,
+          temp_c: Number(t.toFixed(1)),
+          tunel_srodek_c: Number((t + 2.0 + (Math.random()-0.5)*0.6).toFixed(1)),
+          tunel_przod_c: Number((t + 1.0 + (Math.random()-0.5)*0.6).toFixed(1)),
+          cwu_c: Number((t + 8.0 + (Math.random()-0.5)*0.9).toFixed(1)),
+          bufor_c: Number((t + 5.0 + (Math.random()-0.5)*0.8).toFixed(1)),
+          spaliny_c: Number(_clamp(t + 45.0 + (Math.random()-0.5)*8.0, 60, 220).toFixed(1)),
+        });
+      }
+      mockTemp = mockSeries[mockSeries.length-1].temp_c;
+      mockR1 = (mockTemp < sp.target - 0.8) ? 1 : 0;
+      mockR2 = (mockTemp > sp.target + 2.0) ? 1 : 0;
+    }
+
+    function mockAppendNow(){
+      initMockSeriesIfNeeded();
+      const now = Date.now()/1000;
+      const sp = getSP();
+
+      let lastTs = mockSeries[mockSeries.length-1].ts;
+      let t = Number(mockTemp);
+
+      for(let ts = lastTs + MOCK_PERIOD_S; ts <= now + 0.5; ts += MOCK_PERIOD_S){
+        const wave = Math.sin((ts - (now - MOCK_KEEP_HOURS*3600))/(3600*2) * Math.PI) * 0.15;
+        t += (Math.random()-0.5)*0.25 + wave;
+        t = _clamp(t, 20, 95);
+        mockSeries.push({
+          ts,
+          temp_c: Number(t.toFixed(1)),
+          tunel_srodek_c: Number((t + 2.0 + (Math.random()-0.5)*0.6).toFixed(1)),
+          tunel_przod_c: Number((t + 1.0 + (Math.random()-0.5)*0.6).toFixed(1)),
+          cwu_c: Number((t + 8.0 + (Math.random()-0.5)*0.9).toFixed(1)),
+          bufor_c: Number((t + 5.0 + (Math.random()-0.5)*0.8).toFixed(1)),
+          spaliny_c: Number(_clamp(t + 45.0 + (Math.random()-0.5)*8.0, 60, 220).toFixed(1)),
+        });
+      }
+
+      mockTemp = Number(t.toFixed(1));
+      mockR1 = (mockTemp < sp.target - 0.8) ? 1 : 0;
+      mockR2 = (mockTemp > sp.target + 2.0) ? 1 : 0;
+
+      const cutoff = now - MOCK_KEEP_HOURS*3600;
+      while(mockSeries.length > 0 && mockSeries[0].ts < cutoff){
+        mockSeries.shift();
+      }
+    }
+
+    function getMockRange(hours, maxPoints){
+      mockAppendNow();
+      const now = Date.now()/1000;
+      const start = now - hours*3600;
+      const subset = mockSeries.filter(p => p.ts >= start);
+
+      if(subset.length <= maxPoints) return subset;
+
+      const stride = Math.ceil(subset.length / maxPoints);
+      const out = [];
+      for(let i=0;i<subset.length;i+=stride) out.push(subset[i]);
+      return out;
+    }
+    // ---------------------------------------------------
+
+    function showToast(title, msg, kind='info', ms=2800){
+      const t = document.getElementById('toast');
+      document.getElementById('toastTitle').textContent = title;
+      document.getElementById('toastMsg').textContent = msg;
+      t.classList.remove('ok','err');
+      if(kind==='ok') t.classList.add('ok');
+      else if(kind==='err') t.classList.add('err');
+      t.style.display = 'block';
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(()=>{ t.style.display='none'; t.classList.remove('ok','err'); }, ms);
+    }
+
+    
+    let _connPrev = null;
+    function _setConnStateRaw(state){
+      const dot = document.getElementById('connDot');
+      const txt = document.getElementById('connText');
+      if(!dot || !txt) return;
+
+      // reset
+      dot.style.background = '#6b7280';
+      dot.style.boxShadow  = '0 0 0 4px rgba(107,114,128,.15)';
+      txt.textContent = 'nieustalone';
+
+      if(state === 'ok'){
+        dot.style.background = '#22c55e';
+        dot.style.boxShadow  = '0 0 0 4px rgba(34,197,94,.15)';
+        txt.textContent = 'OK';
+      }else if(state === 'warn'){
+        dot.style.background = '#f59e0b';
+        dot.style.boxShadow  = '0 0 0 4px rgba(245,158,11,.15)';
+        txt.textContent = 'niestabilne';
+      }else if(state === 'bad'){
+        dot.style.background = '#ef4444';
+        dot.style.boxShadow  = '0 0 0 4px rgba(239,68,68,.15)';
+        txt.textContent = 'BŁĄD';
+      }else if(state === 'mock'){
+        dot.style.background = '#a78bfa';
+        dot.style.boxShadow  = '0 0 0 4px rgba(167,139,250,.15)';
+        txt.textContent = 'MOCK';
+      }
+    }
+
+/* PATCH_UI_CONN_SMOOTH_V2 */
+function setConnState(state){
+  try{
+    const now = Date.now();
+    const c = (window.__connSmooth = window.__connSmooth || { fail:0, lastOk:0 });
+
+    if(state === 'ok' || state === 'mock'){
+      c.fail = 0;
+      c.lastOk = now;
+      return _setConnStateRaw(state);
+    }
+
+    // warn/bad: ignore single blips if we were OK recently
+    c.fail = (c.fail || 0) + 1;
+    const sinceOk = c.lastOk ? (now - c.lastOk) : 1e9;
+
+    if(c.fail < 3 && sinceOk < 4000){
+      return; // keep previous badge
+    }
+
+    return _setConnStateRaw(state);
+  }catch(e){
+    try{ return _setConnStateRaw(state); }catch(_){ return; }
+  }
+}
+
+
+    // ostatni poprawny status (do podtrzymania UI przy chwilowych błędach)
+    let __lastGoodStatus = null;
+
+
+    function buildChartPointFromStatus(s){
+      try{
+        if(!s) return null;
+        const tsNow = Math.floor(Date.now()/1000);
+        const _t = Number(s.temp_c);
+        if(!Number.isFinite(_t)) return null;
+
+        const _pt = { ts: Number(s.ts || tsNow), temp_c: _t };
+        for(const it of EXTRA_SERIES){
+        if(!it || !it.key) continue;
+          const vv = Number(s[it.key]);
+          if(Number.isFinite(vv)) _pt[it.key] = vv;
+        }
+        return _pt;
+      }catch(_e){
+        return null;
+      }
+    }
+    
+
+
+    async function fetchJson(url, opts){
+      opts = opts || {};
+      if(!opts.credentials) opts.credentials = 'same-origin';
+      if(!opts.cache) opts.cache = 'no-store';
+      const res = await fetch(url, opts);
+      if(!res.ok){
+        const body = await res.text().catch(()=> '');
+        throw new Error(`HTTP ${res.status}: ${body || res.statusText}`);
+      }
+      return await res.json();
+    }
+
+    function isoTime(ts){
+      try{ return new Date(ts*1000).toLocaleString('pl-PL'); }catch(e){ return '-'; }
+    }
+    function shortTime(ts){
+      try{ return new Date(ts*1000).toLocaleTimeString('pl-PL', {hour:'2-digit', minute:'2-digit', second:'2-digit'}); }catch(e){ return '-'; }
+    }
+
+    function setGauge(temp){
+      const t = Math.max(0, Math.min(100, Number(temp)));
+      const deg = (t / 100) * 260;
+      document.getElementById('gauge').style.setProperty('--p', `${deg}deg`);
+      document.getElementById('gaugeMid').textContent = `${Number(temp).toFixed(1)}°`;
+    }
+
+    function setTempsErr(){
+      // główna temperatura + wskaźnik na kole
+      const t = document.getElementById('temp');
+      if(t) t.textContent = 'ERR';
+      const gm = document.getElementById('gaugeMid');
+      if(gm) gm.textContent = 'ERR';
+      const g = document.getElementById('gauge');
+      if(g) g.style.setProperty('--p', '0deg');
+
+      // kafelki temperatur
+      const ids = [
+        't_piec','t_tunel_mid','t_tunel_front',
+        't_cwu','t_bufor','t_spaliny',
+        't_p_dom','t_p_cyrk','t_p_cwu','t_p_warsztat','t_p_psiarnia','t_p_bufor'
+      ];
+      for(const id of ids){
+        const el = document.getElementById(id);
+        if(el) el.textContent = 'ERR';
+      }
+    }
+
+
+    function setFanWidget(pct){
+      const el = document.getElementById('fanPct');
+      const spin = document.getElementById('fanSpin');
+      const p = Number(pct);
+      const v = (Number.isFinite(p) ? Math.max(0, Math.min(100, p)) : NaN);
+
+      if(el){
+        el.textContent = Number.isFinite(v) ? String(Math.round(v)) : '--';
+      }
+      if(!spin) return;
+
+      if(!Number.isFinite(v) || v <= 0){
+        spin.classList.add('off');
+        spin.style.setProperty('--fanDur', '2.60s');
+        return;
+      }
+
+      spin.classList.remove('off');
+
+      // 1..100% => 3.00s .. 0.55s (szybciej = krótszy czas obrotu)
+      const dur = Math.max(0.55, 3.00 - (v/100)*2.45);
+      spin.style.setProperty('--fanDur', `${dur.toFixed(2)}s`);
+    }
+
+
+    function setAge(ts){
+      const now = Date.now()/1000;
+      if(!ts){ document.getElementById('lastAge').textContent = '-'; return; }
+      const d = Math.max(0, now - ts);
+      document.getElementById('lastAge').textContent = `${d.toFixed(1)}s`;
+    }
+
+    function setRelayText(elId, val01){
+      const el = document.getElementById(elId);
+      if(!el) return; // element może nie istnieć (np. kafelek usunięty z dashboardu)
+      const on = (Number(val01) === 1);
+      el.textContent = on ? 'ON' : 'OFF';
+      el.classList.toggle('on', on);
+      el.classList.toggle('off', !on);
+    }
+
+    function setSpBadge(){
+      const sp = getSP();
+      document.getElementById('spBadge').textContent = `${sp.target.toFixed(1)}/${sp.max.toFixed(1)}`;
+    }
+
+    
+
+    function isAnySetpointsEditing(){
+      const ae = document.activeElement;
+      if(!ae) return false;
+      const id = String(ae.id || '');
+      // wszystkie pola nastaw mają id zaczynające się od sp_ albo ab_
+      return id.startsWith('sp_') || id.startsWith('ab_');
+    }
+
+    function applySetpointsToUi(sp, updatedAt, opts){
+      try{
+        opts = opts || {};
+        if(!sp) return false;
+
+        // nie nadpisuj pól, gdy użytkownik edytuje (albo gdy trwa auto-apply)
+        if(!opts.force && isAnySetpointsEditing()) return false;
+        try{
+          if(!opts.force && typeof abPendingActive === 'function' && abPendingActive()) return false;
+        }catch(_e){}
+
+        const setVal = (id, v)=>{ const el = document.getElementById(id); if(el) el.value = v; };
+        const setPair = (numId, sliderId, v)=>{ setVal(numId, v); setVal(sliderId, v); };
+
+        // Podstawowe setpointy
+        setPair('sp_target', 'sp_target_slider', sp.temp_target_c ?? 60);
+        setPair('sp_feeder', 'sp_feeder_slider', sp.temp_feeder_alarm_c ?? 85);
+        setPair('sp_max',    'sp_max_slider',    sp.temp_boiler_max_c ?? 90);
+
+        // Opcjonalne parametry
+        const v_on_work  = (sp.feed_on_work_s  ?? 0);
+        const v_on_hold  = (sp.feed_on_hold_s  ?? 0);
+        const v_off_work = (sp.feed_off_work_s ?? 0);
+        const v_off_hold = (sp.feed_off_hold_s ?? 0);
+        const v_fan_max  = (sp.fan_max_pct     ?? 0);
+
+        setPair('sp_feed_on_work',  'sp_feed_on_work_slider',  v_on_work);
+        setPair('sp_feed_on_hold',  'sp_feed_on_hold_slider',  v_on_hold);
+        setPair('sp_feed_off_work', 'sp_feed_off_work_slider', v_off_work);
+        setPair('sp_feed_off_hold', 'sp_feed_off_hold_slider', v_off_hold);
+        setPair('sp_fan_max',       'sp_fan_max_slider',       v_fan_max);
+
+        try{ setFanWidget(v_fan_max); }catch(e){}
+
+        // Afterburner (pobieramy z mapowania AB_KEYS, bo API może używać innych nazw)
+        try{ detectAbKeys(sp); }catch(_e){}
+        // UWAGA: jeśli API zwraca null dla pól Afterburnera, nie nadpisuj UI (bo to powoduje "gaśnięcie" i desync)
+        const ab_en      = getNumFromSp(sp, AB_KEYS.enabled, null);
+        const ab_on_s    = getNumFromSp(sp, AB_KEYS.feed_on_s, null);
+        const ab_tc_d_c  = getNumFromSp(sp, AB_KEYS.tc_delta_c, null);
+        const ab_min_off = getNumFromSp(sp, AB_KEYS.min_off_s, null);
+
+        if(ab_on_s    !== null) setPair('ab_feed_on',  'ab_feed_on_slider',  ab_on_s);
+        if(ab_tc_d_c  !== null) setPair('ab_tc_delta', 'ab_tc_delta_slider', ab_tc_d_c);
+        if(ab_min_off !== null) setPair('ab_min_off',  'ab_min_off_slider',  ab_min_off);
+        if(ab_en      !== null) setAfterburnerEnabledUi(!!ab_en);
+
+        if(updatedAt != null){
+          const ls = document.getElementById('lastSave');
+          if(ls) ls.textContent = isoTime(Number(updatedAt));
+        }
+        return true;
+      }catch(_e){
+        return false;
+      }
+    }
+async function fetchSetpointsIfNeeded(force=false){
+      const now = Date.now()/1000;
+      if(!force && (now - lastSetpointsFetchAt) < 10) return; // max co 10s
+
+      try{
+        const data = await fetchJson('/api/setpoints');
+        if(data && data.setpoints){
+          currentSetpoints = data.setpoints;
+
+          // znacznik czasu zmian w API (używany do synchronizacji UI między komputerami)
+          const ua = Number(data.updated_at || 0);
+          if(Number.isFinite(ua) && ua > 0) setpointsApiUpdatedAt = ua;
+
+          setSpBadge();
+          try{ drawChart(); }catch(e){}
+          lastSetpointsFetchAt = now;
+
+          // Jeśli nastawy zmieniły się w API (np. z innego komputera),
+          // odśwież kontrolki bez przeładowania strony.
+          try{
+            const uiBusy = (_spDirty || _autoApplyInFlight || _autoApplyTimer);
+            if(setpointsApiUpdatedAt && setpointsApiUpdatedAt !== setpointsUiAppliedAt && !uiBusy){
+              if(applySetpointsToUi(currentSetpoints, setpointsApiUpdatedAt, {force:false})){
+                setpointsUiAppliedAt = setpointsApiUpdatedAt;
+              }
+            }
+          }catch(_e){}
+        }
+      }catch(e){
+        // ignoruj (np. wczesny start)
+      }
+    }
+
+    // Zwraca punkt "live" dla wykresu: {ts, temp_c} albo null
+    
+    // --- Sterowanie ręczne (panel wysuwany, nie-modalny) -----------------------
+    const manual = {
+      open: false,
+      
+      armed: false,
+      pending: {},
+      pendingTimers: {},
+drawer: document.getElementById('manualDrawer'),
+      list: document.getElementById('manualList'),
+      btn: document.getElementById('manualBtn'),
+      close: document.getElementById('manualClose'),
+      
+      armBtn: document.getElementById('manualArmBtn'),
+      armText: document.getElementById('manualArmText'),
+mapKey: 'sure_manual_map_v1',
+      map: {}
+    };
+    function setManualArmed(v){
+      manual.armed = !!v;
+
+      // button
+      if(manual.armBtn){
+        manual.armBtn.classList.toggle('armed', manual.armed);
+        manual.armBtn.setAttribute('aria-pressed', manual.armed ? 'true' : 'false');
+      }
+      if(manual.armText){
+        manual.armText.textContent = manual.armed ? 'Ręczne: ON' : 'Ręczne: OFF';
+      }
+
+      // lock UI
+      if(manual.drawer){
+        manual.drawer.classList.toggle('manualLocked', !manual.armed);
+      }
+      if(manual.list){
+        manual.list.querySelectorAll('input[type="checkbox"][data-key]').forEach(cb=>{
+          if(cb.dataset && cb.dataset.busy === '1') return;
+          cb.disabled = !manual.armed;
+        });
+        manual.list.querySelectorAll('select.chSel').forEach(sel=>{
+          sel.disabled = !manual.armed;
+        });
+      }
+
+      // stan pracy przy wykresie kołowym
+      try{
+        const el = document.getElementById('workState');
+        const btn = document.getElementById('workBtn');
+        if(el && btn && manual.armed){
+          el.textContent = 'Manualna';
+          btn.dataset.work = 'Manualna';
+        }
+      }catch(e){}
+    }
+    
+    // Zerowanie wszystkich przekaźników (R1..R16) – używane przy wejściu/wyjściu z trybu Manualna
+    async function manualAllOff(){
+  window.__stmBusy = true;
+  try{
+
+      // wyczyść ewentualne pending (żeby nic nie „wisiało”)
+      try{
+        if(manual && manual.pending){
+          for(const k of Object.keys(manual.pending)) delete manual.pending[k];
+        }
+        if(manual && manual.pendingTimers){
+          for(const k of Object.keys(manual.pendingTimers)){
+            try{ clearTimeout(manual.pendingTimers[k]); }catch(e){}
+            delete manual.pendingTimers[k];
+          }
+        }
+      }catch(e){}
+
+      // fizyczne OFF na wszystkich kanałach
+      for(let ch=1; ch<=16; ch++){
+        try{
+          await fetchJson(`/api/rl/1/${ch}/0`, { method: 'POST' });
+        }catch(e){
+          // ignoruj pojedyncze błędy – i tak po chwili dociągniemy odczyt GET
+          console.warn('manualAllOff fail ch', ch, e);
+        }
+        await new Promise(r=>setTimeout(r, 40));
+      }
+      try{ await refreshStatus(true); }catch(e){}
+  } finally {
+    window.__stmBusy = false;
+  }
+}
+
+
+
+    const MANUAL_GROUPS = [
+      { name: 'Paliwa i podajnik', hint: 'transport paliwa / podawanie', items: [
+        { key: 'podajnik', label: 'Podajnik' },
+        { key: 'wentylator', label: 'Wentylator' },
+        { key: 'zapalarka', label: 'Zapalarka' },
+      ]},
+      { name: 'Zraszacze', hint: 'zraszanie / nawadnianie', items: [
+        { key: 'zraszacz_tunel', label: 'Tunel' },
+        { key: 'zraszacz_zbiornik', label: 'Zbiornik' },
+      ]},
+      { name: 'Energia', hint: 'CWU / obiegi / akumulacja', items: [
+        { key: 'cwu', label: 'CWU' },
+        { key: 'cwu_grzalka', label: 'CWU grzałka' },
+        { key: 'cyr', label: 'Cyrkulacja' },
+        { key: 'bufor', label: 'Bufor' },
+        { key: 'bufor_grzalka', label: 'Bufor grzałka' },
+      ]},
+      { name: 'Dom', hint: 'ogrzewanie', items: [
+        { key: 'dom_co', label: 'CO' },
+        { key: 'dom_podl', label: 'Podłogówka' },
+      ]},
+      { name: 'Warsztat', hint: 'ogrzewanie / dogrzewanie', items: [
+        { key: 'warsztat_co', label: 'CO' },
+        { key: 'warsztat_htr', label: 'Nagrzewnica' },
+      ]},
+      { name: 'Psiarnia', hint: 'ogrzewanie', items: [
+        { key: 'psiarnia_co', label: 'CO' },
+        { key: 'psiarnia_podl', label: 'Podłogówka' },
+      ]},
+    ];
+
+const GROUP_ACCENTS = {
+  "Paliwa i podajnik": "rgba(255, 193, 100, .95)",
+  "Zraszacze": "rgba(90, 215, 255, .92)",
+  "Energia": "rgba(173, 141, 255, .95)",
+  "Dom": "rgba(120, 255, 170, .90)",
+  "Warsztat": "rgba(255, 120, 120, .90)",
+  "Psiarnia": "rgba(255, 160, 220, .90)"
+};
+
+    // Domyślne mapowanie (możesz zmienić w UI; zapisze się w localStorage)
+    const DEFAULT_CH_MAP = {
+      // Paliwa i podajnik
+      podajnik: 1,
+      wentylator: 13,
+      zapalarka: 14,
+
+      // Zraszacze
+      zraszacz_tunel: 2,
+      zraszacz_zbiornik: 3,
+
+      // Energia
+      cwu: 15,
+  cwu_grzalka: 16,
+      cyr: 4,
+      bufor: 5,
+      bufor_grzalka: 6,
+
+      // Dom
+      dom_co: 7,
+      dom_podl: 8,
+
+      // Warsztat
+      warsztat_co: 9,
+      warsztat_htr: 10,
+
+      // Psiarnia
+      psiarnia_co: 11,
+      psiarnia_podl: 12,
+    };
+
+    function loadManualMap(){
+      let saved = {};
+      try{
+        const raw = localStorage.getItem(manual.mapKey);
+        if(raw) saved = JSON.parse(raw) || {};
+      }catch(e){ saved = {}; }
+      const merged = { ...DEFAULT_CH_MAP, ...saved };
+      // normalizacja
+      for(const k of Object.keys(merged)){
+        const v = Number(merged[k]);
+        merged[k] = (Number.isFinite(v) && v>=1 && v<=16) ? v : DEFAULT_CH_MAP[k];
+      }
+      return merged;
+    }
+
+    function saveManualMap(){
+      try{ localStorage.setItem(manual.mapKey, JSON.stringify(manual.map)); }catch(e){}
+    }
+
+    // --- relay status helpers (pumps/manual panels) ---
+let lastReceivedRaw = '';
+
+function buildRelayMapFromStatus(s){
+  // Prefer structured fields if backend provides them (r1..r16 / R1..R16 / relays:{})
+  const rel = {};
+  try{
+    if(!s || typeof s !== 'object') return rel;
+
+    // optional: s.relays = { "r1":0, "r2":1, ... } or { "1":0, ... }
+    if(s.relays && typeof s.relays === 'object'){
+      for(const [k,v] of Object.entries(s.relays)){
+        const m = String(k).match(/^r?(\d+)$/i);
+        if(!m) continue;
+        const ch = Number(m[1]);
+        if(!Number.isFinite(ch)) continue;
+        if(v === 0 || v === 1 || v === true || v === false){
+          rel[ch] = (v === 1 || v === true) ? 1 : 0;
+        }
+      }
+    }
+
+    for(let ch=1; ch<=16; ch++){
+      const k1 = 'r' + ch;
+      const k2 = 'R' + ch;
+      let v = (k1 in s) ? s[k1] : undefined;
+      if(v === undefined && (k2 in s)) v = s[k2];
+      if(v === 0 || v === 1 || v === true || v === false){
+        rel[ch] = (v === 1 || v === true) ? 1 : 0;
+      }
+    }
+  }catch(_e){}
+  return rel;
+}
+
+function getRelaysForUi(s){
+  // Merge: parsed raw + structured keys. Structured has priority.
+  if(s && typeof s === 'object' && typeof s.received_raw === 'string' && s.received_raw.trim()){
+    lastReceivedRaw = s.received_raw;
+  }
+  const raw = (s && typeof s === 'object' && typeof s.received_raw === 'string' && s.received_raw.trim())
+    ? s.received_raw
+    : (lastReceivedRaw || '');
+
+  const rel = parseRelayMap(raw);
+  const structured = buildRelayMapFromStatus(s);
+  for(const [k,v] of Object.entries(structured)){
+    const ch = Number(k);
+    if(Number.isFinite(ch)) rel[ch] = v;
+  }
+  return rel;
+}
+
+function parseRelayMap(raw){
+      const out = {};
+      if(!raw) return out;
+      const lines = String(raw).split(/\r?\n/);
+      for(const ln of lines){
+        const m = ln.match(/^R(\d+)\s*=\s*([01])\s*$/i);
+        if(m){
+          const n = Number(m[1]);
+          const v = Number(m[2]);
+          out[n] = v;
+          out[`r${n}`] = v;
+        }
+      }
+      return out;
+    }
+
+    function renderManual(){
+      if(!manual.list) return;
+      manual.map = loadManualMap();
+
+      let html = '';
+      for(const g of MANUAL_GROUPS){
+        const ga = GROUP_ACCENTS[g.name] || "rgba(173, 141, 255, .95)";
+        html += `<details open>
+          <summary>
+            <span class="groupAccent" style="--ga:${ga}"></span>
+            <div class="groupText">
+              <div class="groupTitle">${g.name}</div>
+              <div class="groupHint">${g.hint || ''}</div>
+            </div>
+            <span class="groupCount">${g.items.length}</span>
+          </summary>`;
+        for(const it of g.items){
+          const ch = manual.map[it.key] ?? 1;
+          html += `<div class="mItem">
+            <div class="mLeft">
+              <div class="mLabel">${it.label}</div>
+              <div class="mMeta">
+                <span class="badge off" id="mBadge_${it.key}" title="Stan z odczytu"><span class="badgeDot"></span><span id="mBadgeTxt_${it.key}">R${ch}=?</span></span>
+                <label class="muted small">kanał</label>
+                <select class="chSel" data-key="${it.key}" aria-label="Kanał">
+                  ${Array.from({length:16},(_,i)=>i+1).map(n=>`<option value="${n}" ${n===ch?'selected':''}>R${n}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <label class="toggle" title="Włącz/wyłącz">
+              <input type="checkbox" data-key="${it.key}">
+              <span class="track"></span>
+            </label>
+          </div>`;
+        }
+        html += `</details>`;
+      }
+      manual.list.innerHTML = html;
+
+      
+
+      // domyślnie: zablokowane, dopóki nie włączysz trybu ręcznego
+      try{ setManualArmed(manual.armed); }catch(e){}
+// Handlery: zmiana mapowania kanału
+      manual.list.querySelectorAll('select.chSel').forEach(sel=>{
+        sel.addEventListener('change', ()=>{
+          const key = sel.getAttribute('data-key');
+          const v = Number(sel.value);
+          if(!key || !Number.isFinite(v)) return;
+          manual.map[key] = v;
+          saveManualMap();
+          // aktualizuj opis badge'a bez czekania na refresh
+          const bt = document.getElementById(`mBadgeTxt_${key}`);
+          if(bt) bt.textContent = `R${v}=?`;
+        });
+      });
+
+      // Handlery: przełączniki
+      manual.list.querySelectorAll('input[type="checkbox"][data-key]').forEach(cb=>{
+        cb.addEventListener('change', async ()=>{
+          const key = cb.getAttribute('data-key');
+          const ch = manual.map[key] ?? 1;
+          const wantOn = !!cb.checked;
+          const want = wantOn ? 1 : 0;
+          const badge = document.getElementById(`mBadge_${key}`);
+
+          // pending: pokaż spinner i blokuj przełącznik do czasu potwierdzenia z odczytu
+          try{
+            if(manual && manual.pending) manual.pending[key] = want;
+          }catch(e){}
+          if(badge) badge.classList.add('pending');
+          if(cb.dataset) cb.dataset.busy = '1';
+          cb.disabled = true;
+
+          // timeout bezpieczeństwa (żeby spinner nie kręcił się wiecznie)
+          try{
+            if(manual && manual.pendingTimers){
+              if(manual.pendingTimers[key]){ try{ clearTimeout(manual.pendingTimers[key]); }catch(e){} }
+              manual.pendingTimers[key] = setTimeout(async ()=>{
+                if(manual && manual.pending && manual.pending[key] !== undefined){
+                  delete manual.pending[key];
+                  if(cb.dataset) cb.dataset.busy = '0';
+                  cb.disabled = !(manual && manual.armed);
+                  if(badge) badge.classList.remove('pending');
+                  try{ await refreshStatus(true); }catch(e){}
+                }
+              }, 5000);
+            }
+          }catch(e){}
+
+          try{
+            await fetchJson(`/api/rl/1/${encodeURIComponent(ch)}/${want}`, { method: 'POST' });
+            // odśwież status, ale updateManualFromStatus nie cofnie checkboxa w trakcie pending
+            await refreshStatus(true);
+          }catch(e){
+            console.error(e);
+            try{
+              if(manual && manual.pending) delete manual.pending[key];
+              if(manual && manual.pendingTimers && manual.pendingTimers[key]){
+                try{ clearTimeout(manual.pendingTimers[key]); }catch(ex){}
+                delete manual.pendingTimers[key];
+              }
+            }catch(ex){}
+            if(badge) badge.classList.remove('pending');
+            if(cb.dataset) cb.dataset.busy = '0';
+            cb.disabled = !(manual && manual.armed);
+            cb.checked = !wantOn; // revert
+          }finally{
+            const still = (manual && manual.pending && manual.pending[key] !== undefined);
+            cb.disabled = still ? true : !(manual && manual.armed);
+            if(!still && cb.dataset) cb.dataset.busy = '0';
+          }
+        });
+});
+    }
+
+    function setManualOpen(v){
+      const was = !!manual.open;
+      manual.open = !!v;
+      if(!manual.drawer) return;
+      manual.drawer.classList.toggle('open', manual.open);
+      manual.drawer.setAttribute('aria-hidden', manual.open ? 'false' : 'true');
+
+      // Po zamknięciu menu ręcznego sterowania: zawsze rozbrój sterowanie ręczne
+      if(was && !manual.open){
+        try{ setManualArmed(false); }catch(e){}
+      }
+    }
+
+    function updateManualFromStatus(s){
+      if(!manual.list) return;
+      // Render, jeśli ktoś otworzy panel po raz pierwszy dopiero po statusie
+      if(!manual.list.innerHTML) return;
+
+      const rel = parseRelayMap(s && s.received_raw ? s.received_raw : '');
+      for(const g of MANUAL_GROUPS){
+        for(const it of g.items){
+          const ch = manual.map[it.key] ?? 1;
+          const v = (rel[ch] ?? null);
+          const badge = document.getElementById(`mBadge_${it.key}`);
+          const bt = document.getElementById(`mBadgeTxt_${it.key}`);
+          const cb = manual.list.querySelector(`input[type="checkbox"][data-key="${it.key}"]`);
+          if(bt) bt.textContent = `R${ch}=${v===null?'?':v}`;
+          if(badge){
+            badge.classList.toggle('on', v===1);
+            badge.classList.toggle('off', v!==1);
+            const _p = (manual && manual.pending && manual.pending[it.key] !== undefined);
+            badge.classList.toggle('pending', _p);
+          }
+          if(cb && v!==null){
+            const _isPending = (manual && manual.pending && manual.pending[it.key] !== undefined);
+            if(_isPending){
+              const _want = manual.pending[it.key];
+              // w trakcie pending nie ruszaj przełącznika; zakończ dopiero po potwierdzeniu ze STM
+              if(v === _want){
+                try{
+                  delete manual.pending[it.key];
+                  if(manual.pendingTimers && manual.pendingTimers[it.key]){
+                    try{ clearTimeout(manual.pendingTimers[it.key]); }catch(e){}
+                    delete manual.pendingTimers[it.key];
+                  }
+                }catch(e){}
+                if(cb.dataset) cb.dataset.busy = '0';
+                cb.disabled = !(manual && manual.armed);
+                if(badge) badge.classList.remove('pending');
+                cb.checked = (v===1);
+              }
+            } else {
+              cb.checked = (v===1);
+            }
+          }
+        }
+      }
+    }
+
+    // Inicjalizacja: przycisk + zamknięcie
+    if(manual.btn){
+      manual.btn.addEventListener('click', ()=>{
+        if(!manual.list || !manual.drawer) return;
+        if(!manual.list.innerHTML) renderManual();
+        setManualOpen(!manual.open);
+      });
+    }
+    if(manual.close){
+      manual.close.addEventListener('click', async ()=>{
+        try{
+          if(manual && manual.armed){
+            if(manual.armBtn) manual.armBtn.disabled = true;
+            if(manual.armText) manual.armText.textContent = 'Zerowanie...';
+            await manualAllOff();
+            setManualArmed(false);
+          }
+        }catch(e){
+          console.error(e);
+        }finally{
+          try{ if(manual.armBtn) manual.armBtn.disabled = false; }catch(e){}
+          setManualOpen(false);
+        }
+      });
+    }
+if(manual.armBtn){
+      manual.armBtn.addEventListener('click', async ()=>{
+        if(!manual.list || !manual.drawer) return;
+        if(!manual.list.innerHTML) renderManual();
+
+        const target = !manual.armed; // docelowy stan Manualna
+
+        // zablokuj UI na czas zerowania
+        try{
+          manual.armBtn.disabled = true;
+          if(manual.armText) manual.armText.textContent = 'Zerowanie...';
+          if(manual.drawer) manual.drawer.classList.add('manualLocked');
+          if(manual.list){
+            manual.list.querySelectorAll('input[type="checkbox"][data-key], select.chSel').forEach(el=>{ el.disabled = true; });
+          }
+        }catch(e){}
+
+        try{
+          await manualAllOff(); // ALWAYS: wejście i wyjście z Manualna zeruje przekaźniki
+        }catch(e){
+          console.error(e);
+        }finally{
+          // dopiero po zerowaniu zmień stan Manualna
+          setManualArmed(target);
+          try{ await refreshStatus(true); }catch(e){}
+          try{ manual.armBtn.disabled = false; }catch(e){}
+        }
+      });
+    }
+
+    // --- System settings drawer (gear) -------------------------------
+    const sys = {
+      open: false,
+      btn: document.getElementById('sysBtn'),
+      drawer: document.getElementById('sysDrawer'),
+      close: document.getElementById('sysClose'),
+    };
+
+    function setSysOpen(v){
+      sys.open = !!v;
+      if(sys.drawer){
+        sys.drawer.classList.toggle('open', sys.open);
+        sys.drawer.setAttribute('aria-hidden', sys.open ? 'false' : 'true');
+      }
+      if(sys.btn){
+        sys.btn.setAttribute('aria-expanded', sys.open ? 'true' : 'false');
+      }
+      // po zamknięciu: auto-blokada tylko dla "Nastawy systemowe" (kłódka sys)
+      if(!sys.open){
+        try{
+          window.__lockState = window.__lockState || {};
+          window.__lockState.sys = true;
+          if(window.__lockGroups && window.__lockGroups.sys){
+            if(typeof window.__lockGroups.sys.setLocked === 'function') window.__lockGroups.sys.setLocked(true);
+            else if(typeof window.__lockGroups.sys.render === 'function') window.__lockGroups.sys.render();
+          }
+        }catch(e){}
+      }
+    }
+
+    // Inicjalizacja przycisków
+    if(sys.btn){
+      sys.btn.addEventListener('click', ()=>{
+        if(!sys.drawer) return;
+        // nie wymuszamy zamykania manualnego, mogą współistnieć
+        setSysOpen(!sys.open);
+      });
+    }
+    if(sys.close){
+      sys.close.addEventListener('click', ()=> setSysOpen(false));
+    }
+
+    // ESC zamyka panele
+    document.addEventListener('keydown', (ev)=>{
+      if(ev.key === 'Escape'){
+        try{ if(sys.open) setSysOpen(false); }catch(e){}
+        try{ if(manual && manual.open) setManualOpen(false); }catch(e){}
+      }
+    });
+
+
+function _workStateLabel(raw){
+  // Akceptuje: number (kody), string (OFF/RUN/HOLD/...), null/undefined.
+  if(raw === undefined || raw === null) return 'Wyłączony';
+
+  // Najpierw obsłuż stringi (API często zwraca tekst, np. "OFF").
+  if(typeof raw === 'string'){
+    const up = raw.trim().toUpperCase();
+    const map = {
+      'OFF': 'Wyłączony',
+      'STARTUP': 'Rozpalanie',
+      'IGNITE': 'Rozpalanie',
+      'RUN': 'Praca',
+      'WORK': 'Praca',
+      'HEAT': 'Dogrzewanie',
+      'HOLD': 'Podtrzymanie',
+      'IDLE': 'Podtrzymanie',
+      'SHUTDOWN': 'Wygaszanie',
+      'STOP': 'Wygaszanie',
+      'ALARM': 'Alarm',
+      'ERROR': 'Alarm'
+    };
+    if(map[up] !== undefined) return map[up];
+
+    // Heurystyka po fragmentach tekstu (gdy backend zwraca inne słowa)
+    const s = String(raw).trim().toLowerCase();
+    if(!s) return 'Wyłączony';
+
+    // Ignition / purge / start
+    if(
+      s.includes('rozpal') || s.includes('ignite') || s.includes('ignit') || s.startsWith('ign') ||
+      s.includes('purge') || s.includes('prepurge') || s.includes('postpurge') || s.includes('lighting') || s.includes('start')
+    ) return 'Rozpalanie';
+
+    // Heating / normal run
+    if(
+      s.includes('dogrz') || s.includes('grzan') || s.includes('heatup') || s.includes('heating') || s.includes('heat') ||
+      s.includes('run') || s.includes('burn') || s.includes('power')
+    ) return 'Dogrzewanie';
+
+    // Hold / standby / idle
+    if(
+      s.includes('podtrzym') || s.includes('standby') || s.includes('hold') || s.includes('maintain') ||
+      s.includes('idle') || s.includes('ready') || s.includes('wait')
+    ) return 'Podtrzymanie';
+
+    // Shutdown / cool-down / stop
+    if(
+      s.includes('wygasz') || s.includes('cool') || s.includes('cooldown') || s.includes('shutdown') || s.includes('extinguish') ||
+      s.includes('stop') || s.includes('off_purge')
+    ) return 'Wygaszanie';
+
+    if(s.includes('wyl') || s.includes('wył') || s === 'off' || s === '0' || s === 'false') return 'Wyłączony';
+
+    // fallback: pokaż surową wartość zamiast "--"
+    return String(raw);
+  }
+
+  // Kody liczbowe (fallback).
+  const n = Number(raw);
+  if(Number.isFinite(n)){
+    const m = {
+      0: 'Wyłączony',
+      1: 'Rozpalanie',
+      2: 'Dogrzewanie',
+      3: 'Podtrzymanie',
+      4: 'Wygaszanie',
+      5: 'Alarm'
+    };
+    const k = Math.trunc(n);
+    if(m[k] !== undefined) return m[k];
+  }
+
+  // Ostateczny fallback: pokaż surową wartość zamiast "--".
+  return String(raw);
+}
+
+function setWorkStateFromStatus(s){
+      const el = document.getElementById('workState');
+      const btn = document.getElementById('workBtn');
+      if(!el || !btn) return;
+
+      if(typeof manual === 'object' && manual.armed){
+        el.textContent = 'Manualna';
+        btn.dataset.work = 'Manualna';
+        return;
+      }
+
+      // UI_WORK_TOGGLE_REQUEST: Wyłączony <-> Rozpalanie (krótki override po kliknięciu)
+      try{
+        if(window.__workUiRequest && window.__workUiRequest.want !== undefined){
+          const want = Number(window.__workUiRequest.want);
+          const age = Date.now() - Number(window.__workUiRequest.t0 || 0);
+          const ws = (s && s.work_state != null) ? Number(s.work_state) : null;
+          const label = (want === 1) ? 'Rozpalanie' : 'Wyłączony';
+
+          // jeśli sterownik potwierdził stan lub minął timeout, zdejmij override
+          if(ws === want || age > 10000){
+            window.__workUiRequest = null;
+          } else {
+            el.textContent = label;
+            btn.dataset.work = label;
+            return;
+          }
+        }
+      }catch(e){}
+
+
+      // próbujemy różnych nazw pól – backend może zwracać je różnie
+      const raw = (s && (
+        s.work_state ?? s.workState ?? s.praca ?? s.praca_state ?? s.state ?? s.mode ?? s.phase ?? s.stage ??
+        s.run_state ?? s.burner_state ?? s.burn_state ?? s.fsm ?? s.work
+      )) ?? null;
+
+      const label = _workStateLabel(raw);
+      el.textContent = label;
+      btn.dataset.work = label;
+    }
+  // Robust numeric parsing (handles comma decimals, empty strings)
+  function numVal(id, fallback=0){
+    const el = document.getElementById(id);
+    if(!el) return fallback;
+    const s = String(el.value ?? '').trim().replace(',', '.');
+    const v = parseFloat(s);
+    return Number.isFinite(v) ? v : fallback;
+  }
+  function syncAfterburnerFromStatus(s){
+    try{
+      if(!s) return;
+
+      // NOTE: Nastawy Afterburner są setpointami (konfiguracją). UI synchronizujemy z /api/setpoints,
+      // a nie z /api/status. /api/status może zwracać wartości opóźnione/stałe (np. zawsze 0), co
+      // powoduje, że przełącznik "sam" wraca na OFF.
+      // Jeśli kiedyś dodasz w STM wiarygodne pola runtime i chcesz je w UI, ustaw w konsoli:
+      //   window.AB_SYNC_FROM_STATUS = true
+      if(!window.AB_SYNC_FROM_STATUS) return;
+
+      // Anti-bounce: jeżeli UI ma świeżo zmienione wartości (lub trwa auto-apply),
+      // nie nadpisuj kontrolek starym statusem. Zdejmujemy blokadę dopiero gdy STM
+      // zacznie raportować wartości zgodne z tym, co jest w UI.
+      try{
+        if (abPendingActive()){
+          const d = abDesiredFromUi();
+          if (!abStatusMatches(s, d)) return;
+          _abPendingUntil = 0;
+        }
+      }catch(_e){}
+
+      const ae = document.activeElement;
+      const editing = ae && (ae.id==='ab_enable' || ae.id==='ab_tc_delta' || ae.id==='ab_tc_delta_slider' || ae.id==='ab_min_off' || ae.id==='ab_min_off_slider' || ae.id==='ab_feed_on' || ae.id==='ab_feed_on_slider');
+      if(editing) return;
+
+      const en = document.getElementById('ab_enable');
+      const t = document.getElementById('ab_enable_txt');
+
+      // utrzymuj spójność zmiennej afterburnerEnabledUi + UI
+      if(en && typeof s.ab_en !== 'undefined'){
+        setAfterburnerEnabledUi(!!s.ab_en);
+      }
+
+      const setPair = (numId, sliderId, v)=>{
+        const n = document.getElementById(numId);
+        const r = document.getElementById(sliderId);
+        if(n) n.value = v;
+        if(r) r.value = v;
+      };
+
+      if(typeof s.ab_diff_c !== 'undefined') setPair('ab_tc_delta', 'ab_tc_delta_slider', s.ab_diff_c);
+      if(typeof s.ab_min_s  !== 'undefined') setPair('ab_min_off', 'ab_min_off_slider', s.ab_min_s);
+      if(typeof s.ab_on_s   !== 'undefined') setPair('ab_feed_on', 'ab_feed_on_slider', s.ab_on_s);
+
+    }catch(e){}
+  }
+
+
+
+
+
+
+
+    async function refreshStatus(){
+      if(__statusInFlight){
+        return window.__lastGoodStatus ? buildChartPointFromStatus(window.__lastGoodStatus) : null;
+      }
+      __statusInFlight = true;
+      try{
+      // UWAGA: nie czyścimy UI przy pojedynczej wpadce – podtrzymujemy ostatnie dobre dane
+      try{
+        const s = await fetchJson('/api/status');
+
+        const src = String((s && s.source) || '').toLowerCase();
+        const tempOk = Number.isFinite(Number(s && s.temp_c));
+        const okStm = (s && s.ok === true && src.includes('stm'));
+
+        // wygładzanie: nie migaj "BŁĄD" przy pojedynczym timeout (STM bywa zajęty)
+        if(okStm && tempOk){
+          window.__statusFailStreak = 0;
+        }else{
+          window.__statusFailStreak = (window.__statusFailStreak||0) + 1;
+        }
+        const lastTs = (__lastGoodStatus && __lastGoodStatus.ts) ? __lastGoodStatus.ts : null;
+        const nowSec = Date.now()/1000;
+        const lastAge = (lastTs ? (nowSec - lastTs) : 1e9);
+
+        let cs = 'bad';
+        if(okStm && tempOk){
+          cs = 'ok';
+        }else if(tempOk){
+          cs = 'warn';
+        }else if(__lastGoodStatus && window.__statusFailStreak < 3 && lastAge < 30){
+          cs = 'warn';
+        }
+        setConnState(cs);
+        setAge((s && s.ts) ? s.ts : lastTs);
+
+        // jeśli mamy sensowną temperaturę – traktuj to jako "ostatnie dobre"
+        if(tempOk){
+          __lastGoodStatus = s;
+        }else if(__lastGoodStatus){
+          // brak danych w nowym statusie – użyj poprzednich (UI ma się nie wywalać na ERR)
+          // nadal zostanie stan łącza warn/bad ustawiony wyżej
+          return buildChartPointFromStatus(__lastGoodStatus);
+        }else{
+          // nic sensownego do pokazania
+          setTempsErr();
+          return null;
+        }
+
+        // --- main temp / fan ---
+        document.getElementById('temp').textContent = Number(s.temp_c).toFixed(1);
+        if(document.getElementById('tempGaugeVal')) document.getElementById('tempGaugeVal').textContent = Number(s.temp_c).toFixed(1);
+        if(document.getElementById('fanPct')) document.getElementById('fanPct').textContent = String(s.fan ?? 0);
+
+        // --- relay badges (r1/r2 w headerze) ---
+        setRelayText('r1', s.r1);
+        setRelayText('r2', s.r2);
+
+        // --- tiles + manual + pumps ---
+        updateTempTilesFromStatus(s);
+        updateManualFromStatus(s);
+        updatePumpsFromStatus(s);
+        syncAfterburnerFromStatus(s);
+        setWorkStateFromStatus(s);
+
+        // raw debug
+        const rawBox = document.getElementById('rawStatus');
+        if(rawBox){
+          if(s.received_raw){
+            rawBox.style.display = 'block';
+            rawBox.textContent = s.received_raw;
+          }else{
+            rawBox.style.display = 'none';
+          }
+        }
+
+        return buildChartPointFromStatus(s);
+      }catch(e){
+        // Błąd chwilowy (np. Wi‑Fi / chwilowa utrata pakietów). Nie migaj wskaźnikiem po 1 potknięciu.
+        window.__statusFailStreak = (window.__statusFailStreak||0) + 1;
+        const last = window.__lastGoodStatus || null;
+        const lastTs = (last && typeof last.ts === 'number') ? last.ts : null;
+        const nowS = Date.now()/1000;
+        const lastAge = (lastTs != null) ? (nowS - lastTs) : null;
+
+        if(last){
+          // trzymaj OK dopóki ostatni dobry odczyt jest świeży i to tylko 1-2 potknięcie
+          if((lastAge != null && lastAge <= CONN_OK_STALE_S) && window.__statusFailStreak <= 2){
+            setConnState('ok');
+          } else if(window.__statusFailStreak <= CONN_BAD_FAILS){
+            setConnState('warn');
+          } else {
+            setConnState('bad');
+            try{ setTempsErr(); }catch(_){ }
+          }
+          setAge(lastTs);
+          return buildChartPointFromStatus(last);
+        }
+        setConnState('bad');
+        setAge(null);
+        try{ setTempsErr(); }catch(_){ }
+        return null;
+      }
+      } finally {
+        __statusInFlight = false;
+      }
+    }
+
+    function bindPair(numId, sliderId){
+      const n = document.getElementById(numId);
+      const s = document.getElementById(sliderId);
+      if(!n || !s) return;
+      n.addEventListener('input', ()=> { s.value = n.value; markDirty(true);
+          if(String(numId||'').startsWith('ab_')){ try{ abMarkPending(3500); }catch(e){} } if(numId==='sp_target' || numId==='sp_max'){ try{ drawChart(); }catch(e){} } });
+      s.addEventListener('input', ()=> { n.value = s.value; markDirty(true); if(String(numId||'').startsWith('ab_')){ try{ abMarkPending(3500); }catch(e){} } if(numId==='sp_target' || numId==='sp_max'){ try{ drawChart(); }catch(e){} } });
+    }
+
+// --- Auto-apply nastaw do STM (bez Zapisywania/Zastosowania) --------------
+// UX: jak w 'sterowaniu ręcznym' – małe kółko (spinner) podczas wysyłki,
+// bez dodatkowych overlay/standby.
+const AUTO_APPLY_SETPOINTS = true;
+let _autoApplyTimer = null;
+let _autoApplyInFlight = false;
+
+let _spDirty = false; // czy UI ma lokalnie niepotwierdzone zmiany (auto-apply w toku)
+
+  // --- Afterburner: anti-bounce (hold UI while STM catches up) ---
+  let _abPendingUntil = 0;
+  function abMarkPending(ms){
+    const t = Date.now() + (ms || 2500);
+    if (t > _abPendingUntil) _abPendingUntil = t;
+  }
+  function abPendingActive(){
+    // while auto-apply is queued/in-flight, or shortly after AB change
+    return (Date.now() < _abPendingUntil) || !!_autoApplyInFlight || !!_autoApplyTimer;
+  }
+  function abDesiredFromUi(){
+    const enEl = document.getElementById('ab_enable');
+    const diffEl = document.getElementById('ab_tc_delta');
+    const minEl  = document.getElementById('ab_min_off');
+    const onEl   = document.getElementById('ab_feed_on');
+    const en = !!(enEl && enEl.checked);
+    const diff = Number((diffEl && diffEl.value) || 0);
+    const minS = parseInt((minEl && minEl.value) || 0, 10) || 0;
+    const onS  = Number((onEl && onEl.value) || 0);
+    return { en, diff, minS, onS };
+  }
+  function abStatusMatches(s, d){
+    try{
+      if(!s || !d) return false;
+      const feq = (a,b,t)=> Math.abs((Number(a)||0) - (Number(b)||0)) <= (t||0.05);
+      const ieq = (a,b)=> (parseInt(a,10)||0) === (parseInt(b,10)||0);
+      return (!!s.ab_en === !!d.en) && feq(s.ab_diff_c, d.diff, 0.05) && ieq(s.ab_min_s, d.minS) && feq(s.ab_on_s, d.onS, 0.05);
+    }catch(_e){
+      return false;
+    }
+  }
+
+let _autoApplyPending = false;
+
+function _dirtyBadgeUI(state, txt){
+  const b = document.getElementById('dirtyBadge');
+  const t = document.getElementById('dirtyBadgeTxt');
+  if(!b || !t) return;
+
+  if(state === 'hide'){
+    b.style.display = 'none';
+    b.className = 'badge off';
+    t.textContent = '';
+    return;
+  }
+
+  b.style.display = 'inline-flex';
+  if(state === 'pending'){
+    b.className = 'badge pending';
+    t.textContent = txt || 'STM';
+  } else if(state === 'ok'){
+    b.className = 'badge on';
+    t.textContent = txt || 'OK';
+  } else if(state === 'err'){
+    b.className = 'badge off';
+    t.textContent = txt || 'ERR';
+  }
+}
+
+function scheduleAutoApply(delayMs){
+  if(!AUTO_APPLY_SETPOINTS) return;
+  const d = (typeof delayMs === 'number') ? delayMs : 450;
+  if(_autoApplyTimer) clearTimeout(_autoApplyTimer);
+  _autoApplyTimer = setTimeout(()=>{ _autoApplyTimer = null; void autoApplyNow(); }, d);
+}
+
+async function autoApplyNow(){
+  if(!AUTO_APPLY_SETPOINTS) return;
+  if(_autoApplyInFlight){ _autoApplyPending = true; return; }
+  _autoApplyInFlight = true;
+  _autoApplyPending = false;
+
+  _dirtyBadgeUI('pending', 'STM');
+
+  try{
+    const sp = collectSetpoints();
+    await fetchJson('/api/setpoints', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify(sp)
+    });
+    await fetchJson('/api/setpoints/apply', {method:'POST'});
+
+    const ls = document.getElementById('lastSave');
+    if(ls) ls.textContent = new Date().toLocaleString();
+
+    _spDirty = false;
+    // UI będzie zsynchronizowane z API przez fetchSetpointsIfNeeded() (updated_at)
+
+    _dirtyBadgeUI('ok', 'OK');
+    setTimeout(()=>{ if(!_autoApplyInFlight && !_autoApplyTimer) _dirtyBadgeUI('hide'); }, 900);
+  }catch(e){
+    console.warn('Auto-apply failed', e);
+    _dirtyBadgeUI('err', 'ERR');
+    setTimeout(()=>{ if(!_autoApplyInFlight && !_autoApplyTimer) _dirtyBadgeUI('hide'); }, 2500);
+    showToast('Nastawy', 'Błąd wysyłki nastaw do sterownika (STM). Sprawdź połączenie.', 'err', 5000);
+  }finally{
+    _autoApplyInFlight = false;
+    if(_autoApplyPending) scheduleAutoApply(250);
+  }
+}
+
+function enableAutoApplyUi(){
+  if(!AUTO_APPLY_SETPOINTS) return;
+  const sb = document.getElementById('saveBtn');
+  const ab = document.getElementById('applyBtn');
+  if(sb) sb.style.display = 'none';
+  if(ab) ab.style.display = 'none';
+  const hint = document.getElementById('spHint');
+  if(hint) hint.textContent = 'Zmiany nastaw są wysyłane automatycznie do sterownika (STM) po krótkiej chwili bezczynności.';
+}
+
+function markDirty(isDirty){
+  _spDirty = !!isDirty;
+  if(!AUTO_APPLY_SETPOINTS) return;
+  if(isDirty){
+    _dirtyBadgeUI('pending', 'STM');
+    scheduleAutoApply();
+  } else {
+    // nie chowamy od razu, bo może trwać wysyłka / debounce
+    if(!_autoApplyInFlight && !_autoApplyTimer){
+      _dirtyBadgeUI('hide');
+    }
+  }
+}
+    // Afterburner UI state (przycisk + rozwijane menu)
+    let afterburnerEnabledUi = 0;
+    let afterburnerMenuOpenUi = 0;
+
+    // Afterburner – dynamiczne mapowanie nazw pól między UI i API
+    let AB_KEYS = {
+      enabled: 'afterburner_enabled',
+      feed_on_s: 'afterburner_feed_on_s',
+      tc_delta_c: 'afterburner_tc_delta_c',
+      min_off_s: 'afterburner_min_off_s',
+      feed_off_s: 'afterburner_feed_off_s'
+    };
+
+    function _hasOwn(obj, key){ return Object.prototype.hasOwnProperty.call(obj || {}, key); }
+    function pickKey(sp, candidates, fallback){
+      for(const k of candidates){ if(_hasOwn(sp, k)) return k; }
+      return fallback;
+    }
+    function detectAbKeys(sp){
+      if(!sp) return;
+      AB_KEYS.enabled    = pickKey(sp, ['afterburner_enabled','ab_en','ab_enabled','afterburner_en','afterburner_on'], AB_KEYS.enabled);
+      AB_KEYS.feed_on_s  = pickKey(sp, ['afterburner_feed_on_s','ab_feed_on_s','ab_on_s','afterburner_on_s'], AB_KEYS.feed_on_s);
+      AB_KEYS.tc_delta_c = pickKey(sp, ['afterburner_tc_delta_c','ab_tc_delta_c','ab_tc_delta','ab_delta_c','ab_diff_c','ab_tc_diff_c'], AB_KEYS.tc_delta_c);
+      AB_KEYS.min_off_s  = pickKey(sp, ['afterburner_min_off_s','ab_min_off_s','ab_off_min_s','ab_min_s'], AB_KEYS.min_off_s);
+      AB_KEYS.feed_off_s = pickKey(sp, ['afterburner_feed_off_s','ab_feed_off_s','ab_off_s'], AB_KEYS.feed_off_s);
+    }
+    function getNumFromSp(sp, key, defv){
+      const v = (sp && key) ? sp[key] : undefined;
+      // null/undefined/'' traktuj jako "brak" (nie zamieniaj na 0)
+      if(v === null || v === undefined || v === '') return defv;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : defv;
+    }
+
+
+    function ensureAfterburnerPanelMounted(){
+      const slot = document.getElementById('afterburnerSlot');
+      const menu = document.getElementById('afterburnerMenu');
+      if(slot && menu && menu.parentElement !== slot){
+        slot.appendChild(menu);
+      }
+    }
+
+    function setAfterburnerUI(){
+      const btn = document.getElementById('afterburnerBtn');
+      const menu = document.getElementById('afterburnerMenu');
+      const st  = document.getElementById('afterburnerState');
+      const sw  = document.getElementById('ab_enable');
+      const swT = document.getElementById('ab_enable_text');
+      if(!btn || !menu) return;
+
+      ensureAfterburnerPanelMounted();
+
+      const enabled = !!afterburnerEnabledUi;
+      const open    = !!afterburnerMenuOpenUi;
+
+      // przycisk pokazuje STAN (ON/OFF), ale nie przełącza
+      btn.classList.toggle('on', enabled);
+      btn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+
+      if(st) st.textContent = enabled ? 'ON' : 'OFF';
+
+      // przełącznik w menu
+      if(sw) sw.checked = enabled;
+      if(swT) swT.textContent = enabled ? 'ON' : 'OFF';
+
+      // menu rozwijane niezależnie od stanu
+      menu.hidden = !open;
+    }
+
+    function setAfterburnerEnabledUi(v){
+      afterburnerEnabledUi = (v ? 1 : 0);
+      setAfterburnerUI();
+    }
+
+    function setAfterburnerMenuOpenUi(v){
+      const was = !!afterburnerMenuOpenUi;
+      afterburnerMenuOpenUi = (v ? 1 : 0);
+      setAfterburnerUI();
+
+      // Po zamknięciu menu Afterburnera: brak auto-blokady (kłódka sterowana ręcznie)
+    }
+async function loadSetpoints(){
+      try{
+        const data = await fetchJson('/api/setpoints');
+        const sp = data.setpoints;
+
+        currentSetpoints = sp;
+        setSpBadge();
+
+        try{ drawChart(); }catch(e){}
+
+        // wypełnij kontrolki (także po odświeżeniu /api/setpoints)
+        const ua = Number(data.updated_at || 0);
+        if(Number.isFinite(ua) && ua > 0){
+          setpointsApiUpdatedAt = ua;
+          setpointsUiAppliedAt = ua;
+        }
+        applySetpointsToUi(sp, ua, {force:true});
+
+        const ls = document.getElementById('lastSave');
+        if(ls) ls.textContent = isoTime(data.updated_at);
+        markDirty(false);
+      }catch(e){
+        showToast('Błąd', 'Nie udało się pobrać nastaw.');
+      }
+    }
+
+    function collectSetpoints(){
+      const out = {
+        temp_target_c: Number(document.getElementById('sp_target').value),
+        temp_feeder_alarm_c: Number(document.getElementById('sp_feeder').value), // UI: przesyp
+        temp_boiler_max_c: Number(document.getElementById('sp_max').value),
+
+        feed_on_work_s: Number(document.getElementById('sp_feed_on_work').value),
+        feed_on_hold_s: Number(document.getElementById('sp_feed_on_hold').value),
+        feed_off_work_s: Number(document.getElementById('sp_feed_off_work').value),
+        feed_off_hold_s: Number(document.getElementById('sp_feed_off_hold').value),
+        fan_max_pct: Number(document.getElementById('sp_fan_max').value),
+      };
+
+      // Afterburner (nazwy pól dopasowane do /api/setpoints)
+      try{ detectAbKeys(currentSetpoints); }catch(_e){}
+      out[AB_KEYS.enabled]    = Number(afterburnerEnabledUi);
+      out[AB_KEYS.feed_on_s]  = numVal('ab_feed_on', 5);
+      out[AB_KEYS.tc_delta_c] = numVal('ab_tc_delta', 10);
+      out[AB_KEYS.min_off_s]  = Math.round(numVal('ab_min_off', 20));
+
+      return out;
+    }
+
+    async function saveSetpoints(){
+      const sp = collectSetpoints();
+      try{
+        const res = await fetchJson('/api/setpoints', {
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body: JSON.stringify(sp)
+        });
+        document.getElementById('lastSave').textContent = isoTime(res.updated_at);
+        currentSetpoints = res.setpoints || sp;
+        setSpBadge();
+        markDirty(false);
+        showToast('Zapisano', 'Nastawy zapisane w API (mock).');
+        drawChart();
+      }catch(e){
+        showToast('Błąd zapisu', String(e.message || e));
+      }
+    }
+
+    async function applySetpoints(){
+      try{
+        const res = await fetchJson('/api/setpoints/apply', {method:'POST'});
+        showToast('Zastosuj', res.message || 'OK');
+      }catch(e){
+        showToast('Błąd', 'Nie udało się zastosować.');
+      }
+    }
+
+    function setStats(points){
+      if(!points || points.length === 0){
+        document.getElementById('stMin').textContent = '-';
+        document.getElementById('stMax').textContent = '-';
+        document.getElementById('stLast').textContent = '-';
+        document.getElementById('stPts').textContent = '0';
+        return;
+      }
+      let mn = Infinity, mx = -Infinity;
+      for(const p of points){
+        const t = Number(p.temp_c);
+        if(t < mn) mn = t;
+        if(t > mx) mx = t;
+      }
+      document.getElementById('stMin').textContent = mn.toFixed(1);
+      document.getElementById('stMax').textContent = mx.toFixed(1);
+      document.getElementById('stLast').textContent = Number(points[points.length-1].temp_c).toFixed(1);
+      document.getElementById('stPts').textContent = String(points.length);
+    }
+
+    function resizeCanvas(){
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.max(200, Math.floor(rect.height * dpr));
+      drawChart();
+    }
+
+    function drawHLine(ctx, y, label, color, dpr, padL, padR, w){
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1 * dpr;
+      ctx.setLineDash([6*dpr, 6*dpr]);
+      ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = color;
+      ctx.font = `${11*dpr}px ${getComputedStyle(document.body).fontFamily}`;
+      ctx.fillText(label, padL + 6*dpr, y - 6*dpr);
+      ctx.restore();
+    }
+
+    function drawChart(){
+      const ctx = canvas.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.width, h = canvas.height;
+
+      ctx.clearRect(0,0,w,h);
+
+      const padL = 56 * dpr;
+      const padR = 16 * dpr;
+      const padT = 16 * dpr;
+      const padB = 38 * dpr;
+
+      // grid
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+      ctx.lineWidth = 1 * dpr;
+      const gridX = 6, gridY = 4;
+      for(let i=0;i<=gridX;i++){
+        const x = padL + (i*(w - padL - padR))/gridX;
+        ctx.beginPath(); ctx.moveTo(x,padT); ctx.lineTo(x,h-padB); ctx.stroke();
+      }
+      for(let j=0;j<=gridY;j++){
+        const y = padT + (j*(h - padT - padB))/gridY;
+        ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(w-padR,y); ctx.stroke();
+      }
+      ctx.restore();
+
+      if(!chartPoints || chartPoints.length < 2){
+        chartNote.style.display = 'block';
+        chartNote.textContent = 'Brak danych do wykresu...';
+        ctx.save();
+        ctx.fillStyle = 'rgba(229,231,235,0.75)';
+        ctx.font = `${12*dpr}px ${getComputedStyle(document.body).fontFamily}`;
+        ctx.fillText('Brak danych do wykresu (czekam na próbki)...', padL, padT + 22*dpr);
+        ctx.restore();
+        return;
+      } else {
+        chartNote.style.display = 'none';
+      }
+
+      const pts = sanitizeHistoryPoints(chartPoints);
+      const t0 = pts[0].ts;
+      const t1 = pts[pts.length-1].ts;
+
+      let minT = Infinity, maxT = -Infinity;
+      if(extraSeriesEnabled['temp_c'] !== false){
+      for(const p of pts){
+        const t = Number(p.temp_c);
+        if(t < minT) minT = t;
+        if(t > maxT) maxT = t;
+      }
+      }
+
+      for(const it of EXTRA_SERIES){
+        if(!it || !it.key) continue;
+        if(!extraSeriesEnabled[it.key]) continue;
+        for(const p of pts){
+          const v = Number(p[it.key]);
+          if(!isFinite(v)) continue;
+          if(v < minT) minT = v;
+          if(v > maxT) maxT = v;
+        }
+      }
+
+      // Include setpoint history in scaling (target/max), if present in history points
+      for (const hp of pts) {
+        const st = Number(hp.sp_target_c);
+        if (isFinite(st)) { if (st < minT) minT = st; if (st > maxT) maxT = st; }
+        const sm = Number(hp.sp_max_c);
+        if (isFinite(sm)) { if (sm < minT) minT = sm; if (sm > maxT) maxT = sm; }
+      }
+
+      // Include setpoints in scaling (żeby linie nie wypadały poza wykres)
+      const sp = getSP();
+      minT = Math.min(minT, sp.target, sp.max);
+      if(!isFinite(minT) || !isFinite(maxT)) { minT = Math.min(sp.target, sp.max); maxT = Math.max(sp.target, sp.max); }
+
+      maxT = Math.max(maxT, sp.target, sp.max);
+
+      const yMin = 0;
+      const yMax = 110;
+
+      const xScale = (w - padL - padR) / Math.max(1e-9, (t1 - t0));
+      const yScale = (h - padT - padB) / Math.max(1e-9, (yMax - yMin));
+
+      const xOf = (ts) => padL + (ts - t0) * xScale;
+      const yOf = (temp) => (h - padB) - (temp - yMin) * yScale;
+
+      // y-axis labels
+      const ctxFont = getComputedStyle(document.body).fontFamily;
+      ctx.save();
+      ctx.fillStyle = 'rgba(156,163,175,0.95)';
+      ctx.font = `${11*dpr}px ${ctxFont}`;
+      for(let j=0;j<=4;j++){
+        const v = yMin + (j*(yMax - yMin))/4;
+        const y = yOf(v);
+        ctx.fillText(v.toFixed(1), 8*dpr, y + 4*dpr);
+      }
+
+      // x-axis labels
+      if(rangeHours >= 160){
+        // Dla 7d pokazuj dni tygodnia (etykiety w południe) + delikatne linie o północy.
+        const fmtWd = (ts)=>{
+          try{
+            const s = new Date(ts*1000).toLocaleDateString('pl-PL', { weekday:'short' });
+            return String(s || '').replace('.', '');
+          }catch(e){ return ''; }
+        };
+        const fmtDM = (ts)=>{
+          try{ return new Date(ts*1000).toLocaleDateString('pl-PL', { day:'2-digit', month:'2-digit' }); }
+          catch(e){ return ''; }
+        };
+        const dayLabel = (ts)=>{
+          const wd = fmtWd(ts);
+          const dm = fmtDM(ts);
+          return wd ? `${wd} ${dm}` : dm;
+        };
+
+        const d0 = new Date(t0*1000);
+        d0.setHours(0,0,0,0);
+        const dayStart0 = d0.getTime()/1000;
+
+        ctx.textAlign = 'center';
+        for(let ds = dayStart0; ds <= t1 + 86400; ds += 86400){
+          // granice dni (północ)
+          if(ds > t0 && ds < t1){
+            const x = xOf(ds);
+            ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+            ctx.lineWidth = 1 * dpr;
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h-padB); ctx.stroke();
+          }
+
+          // etykieta (południe danego dnia, żeby była "w środku" dnia)
+          const mid = ds + 12*3600;
+          if(mid >= t0 && mid <= t1){
+            const x = xOf(mid);
+            const txt = dayLabel(mid);
+            ctx.fillText(txt, x, h - 12*dpr);
+          }
+        }
+        ctx.textAlign = 'start';
+      } else {
+        // start / środek / koniec (czas)
+        const xLabels = [
+          {ts: t0, x: xOf(t0)},
+          {ts: (t0+t1)/2, x: xOf((t0+t1)/2)},
+          {ts: t1, x: xOf(t1)}
+        ];
+        for(const xl of xLabels){
+          const txt = shortTime(xl.ts);
+          const tw = ctx.measureText(txt).width;
+          ctx.fillText(txt, xl.x - tw/2, h - 12*dpr);
+        }
+      }
+      ctx.restore();
+
+      // setpoint lines (history-aware)
+      const drawSetpointStep = (key, fallback, label, color) => {
+        let last = Number(fallback);
+        if (!isFinite(last)) last = NaN;
+
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 1.5 * dpr;
+        ctx.setLineDash([6 * dpr, 6 * dpr]);
+        ctx.globalAlpha = 0.9;
+
+        ctx.beginPath();
+        let started = false;
+        let prevY = 0;
+
+        for (const hp of pts) {
+          const vRaw = Number(hp[key]);
+          if (isFinite(vRaw)) last = vRaw;
+          const v = last;
+          if (!isFinite(v)) continue;
+
+          const x = xOf(hp.ts);
+          const y = yOf(v);
+
+          if (!started) {
+            ctx.moveTo(x, y);
+            started = true;
+          } else {
+            ctx.lineTo(x, prevY); // poziomo do nowego X po starej wartości
+            ctx.lineTo(x, y);     // pionowo (skok) do nowej wartości
+          }
+          prevY = y;
+        }
+
+        if (started) ctx.stroke();
+        ctx.restore();
+
+        // etykieta przy ostatniej (forward-filled) wartości
+        if (isFinite(last)) {
+          ctx.save();
+          ctx.fillStyle = color;
+          ctx.font = `${12 * dpr}px system-ui, -apple-system, Segoe UI, Roboto, Arial`;
+          ctx.textBaseline = 'bottom';
+          ctx.fillText(`${label} ${last.toFixed(1)}°C`, padL + 6 * dpr, yOf(last) - 6 * dpr);
+          ctx.restore();
+        }
+      };
+
+      drawSetpointStep('sp_target_c', sp.target, 'target', 'rgba(96,165,250,0.95)');
+      drawSetpointStep('sp_max_c', sp.max, 'max', 'rgba(239,68,68,0.95)');
+
+
+      // line series (piec + opcjonalne czujniki)
+      const seriesToDraw = [];
+      if(extraSeriesEnabled['temp_c'] !== false){
+        seriesToDraw.push({ key:'temp_c', label:'Piec', color:'rgba(167,139,250,0.95)' });
+      }
+      for(const it of EXTRA_SERIES){
+        if(!it || !it.key) continue;
+        if(!extraSeriesEnabled[it.key]) continue;
+        seriesToDraw.push({ key: it.key, label: it.label, color: it.color });
+      }
+
+      // rysuj linie dla każdej wybranej serii; brakujące próbki przerywają linię
+      for(const s of seriesToDraw){
+        ctx.save();
+        ctx.lineWidth = 2 * dpr;
+        ctx.strokeStyle = s.color;
+        ctx.beginPath();
+        let started = false;
+        for(let i=0;i<pts.length;i++){
+          const v = Number(pts[i][s.key]);
+          if(!Number.isFinite(v)){ started = false; continue; }
+          const x = xOf(pts[i].ts);
+          const y = yOf(v);
+          if(!started){ ctx.moveTo(x,y); started = true; }
+          else ctx.lineTo(x,y);
+        }
+        if(started) ctx.stroke();
+        ctx.restore();
+      }
+
+      // znaczniki ostatnich punktów dla każdej serii
+      for(const s of seriesToDraw){
+        let lx=null, ly=null;
+        for(let i=pts.length-1;i>=0;i--){
+          const v = Number(pts[i][s.key]);
+          if(!Number.isFinite(v)) continue;
+          lx = xOf(pts[i].ts);
+          ly = yOf(v);
+          break;
+        }
+        if(lx===null) continue
+      }
+
+      
+      // znaczniki ostatnich punktów dla każdej serii
+      for(const s of seriesToDraw){
+        let lx=null, ly=null;
+        for(let i=pts.length-1;i>=0;i--){
+          const v = Number(pts[i][s.key]);
+          if(!Number.isFinite(v)) continue;
+          lx = xOf(pts[i].ts);
+          ly = yOf(v);
+          break;
+        }
+        if(lx===null) continue;
+        ctx.save();
+        ctx.fillStyle = s.color;
+        ctx.beginPath(); ctx.arc(lx, ly, 3.5*dpr, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+
+      // hover crosshair (kotwiczenie do pierwszej dostępnej serii w danym punkcie)
+      if(hover.active && hover.idx >= 0 && hover.idx < pts.length){
+        const p = pts[hover.idx];
+        const hx = xOf(p.ts);
+
+        let hy = null;
+        for(const s of seriesToDraw){
+          const v = Number(p[s.key]);
+          if(Number.isFinite(v)){ hy = yOf(v); break; }
+        }
+
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.14)';
+        ctx.lineWidth = 1 * dpr;
+        ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, h-padB); ctx.stroke();
+
+        if(hy !== null){
+          ctx.beginPath(); ctx.moveTo(padL, hy); ctx.lineTo(w-padR, hy); ctx.stroke();
+        }
+        ctx.restore();
+
+        if(hy !== null){
+          ctx.save();
+          ctx.fillStyle = 'rgba(229,231,235,0.95)';
+          ctx.beginPath(); ctx.arc(hx, hy, 4.0*dpr, 0, Math.PI*2); ctx.fill();
+          ctx.restore();
+        }
+      }
+    }
+
+    function nearestPointIndex(ts){
+      const pts = chartPoints;
+      let lo=0, hi=pts.length-1;
+      while(lo<=hi){
+        const mid = (lo+hi)>>1;
+        const v = pts[mid].ts;
+        if(v < ts) lo = mid+1;
+        else if(v > ts) hi = mid-1;
+        else return mid;
+      }
+      const i = Math.max(0, Math.min(pts.length-1, lo));
+      if(i===0) return 0;
+      if(i>=pts.length) return pts.length-1;
+      const a = pts[i-1], b = pts[i];
+      return (Math.abs(a.ts-ts) <= Math.abs(b.ts-ts)) ? (i-1) : i;
+    }
+
+    function handleMove(ev){
+      const rect = canvas.getBoundingClientRect();
+
+      // Obsługa: MouseEvent / PointerEvent / TouchEvent
+      let cx = 0, cy = 0;
+      if(ev && ev.touches && ev.touches.length){
+        cx = ev.touches[0].clientX; cy = ev.touches[0].clientY;
+      }else if(ev && ev.changedTouches && ev.changedTouches.length){
+        cx = ev.changedTouches[0].clientX; cy = ev.changedTouches[0].clientY;
+      }else{
+        cx = ev.clientX; cy = ev.clientY;
+      }
+
+      const x = cx - rect.left;
+      const y = cy - rect.top;
+
+      if(!chartPoints || chartPoints.length < 2){
+        tip.style.display = 'none';
+        return;
+      }
+
+      const t0 = chartPoints[0].ts;
+      const t1 = chartPoints[chartPoints.length-1].ts;
+
+      const padL = 56, padR = 16;
+      const innerW = Math.max(1, rect.width - padL - padR);
+      const clampedX = Math.max(padL, Math.min(rect.width - padR, x));
+
+      const ts = t0 + ((clampedX - padL) / innerW) * (t1 - t0);
+      const idx = nearestPointIndex(ts);
+
+      hover.active = true;
+      hover.idx = idx;
+      drawChart();
+
+      const p = chartPoints[idx];
+      const hdr = (rangeHours >= 160)
+        ? (()=>{ try{ return new Date(p.ts*1000).toLocaleString('pl-PL', { weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit' }); }catch(e){ return shortTime(p.ts); } })()
+        : shortTime(p.ts);
+
+      let tipLines = [`${hdr}`, `Piec: ${Number(p.temp_c).toFixed(1)}°C`];
+      for(const it of EXTRA_SERIES){
+        if(!it || !it.key) continue;
+        if(!extraSeriesEnabled[it.key]) continue;
+        const v = Number(p[it.key]);
+        if(!isFinite(v)) continue;
+        const _unit = (it.key && it.key.endsWith('_rh_pct')) ? '%' : '°C';
+      tipLines.push(`${it.label}: ${v.toFixed(1)}${_unit}`);
+      }
+      tip.innerHTML = tipLines.join('<br>');
+      tip.style.display = 'block';
+      tip.style.left = `${clampedX}px`;
+
+      // Tooltip nad palcem (szczególnie na dotyku), z clampem do obszaru wykresu.
+      // Jeśli brakuje miejsca nad punktem (blisko górnej krawędzi), zjeżdża pod punkt.
+      tip.style.top = `0px`; // ustaw tymczasowo, żeby offsetHeight był poprawny
+      const th = tip.offsetHeight || 48;
+      let ty = y - th - 36; // domyślnie nad palcem
+      if(ty < 6){
+        ty = y + 16; // fallback pod palec, gdy brakuje miejsca
+      }
+      ty = Math.max(6, Math.min(rect.height - th - 6, ty));
+      tip.style.top = `${ty}px`;
+    }
+
+    function handleLeave(){
+      hover.active = false;
+      hover.idx = -1;
+      tip.style.display = 'none';
+      drawChart();
+    }
+
+    async function refreshHistory(forceFetch=false){
+      if(forceMockUi){
+        chartPoints = sanitizeHistoryPoints(getMockRange(rangeHours, CHART_MAX_POINTS));
+        setStats(chartPoints);
+        drawChart();
+        return;
+      }
+
+      const now = Date.now()/1000;
+      if(!forceFetch && (now - lastHistoryFetchAt) < HISTORY_FETCH_EVERY_S){
+        return;
+      }
+
+      try{
+        const data = await fetchJson(`/api/history?hours=${rangeHours}&max_points=${CHART_MAX_POINTS}`);
+        chartPoints = sanitizeHistoryPoints(data.points || []);
+
+        historySamplePeriodS = Number(data.sample_period_s || 2);
+        historyStride = Number(data.stride || 1);
+
+        lastHistoryFetchAt = now;
+
+        setStats(chartPoints);
+        drawChart();
+      }catch(e){
+        // brak toastów
+      }
+    }
+
+    function updateChartWithLivePoint(pt){
+      if(!pt || typeof pt.ts !== 'number' || typeof pt.temp_c !== 'number') return;
+      if(forceMockUi) return;
+
+      const cutoff = pt.ts - rangeHours * 3600;
+      while(chartPoints.length > 0 && chartPoints[0].ts < cutoff){
+        chartPoints.shift();
+      }
+
+      if(chartPoints.length === 0){
+        const row0 = { ts: pt.ts, temp_c: pt.temp_c };
+        for(const it of EXTRA_SERIES){
+        if(!it || !it.key) continue;
+          if(pt[it.key] !== undefined && pt[it.key] !== null){
+            const v = Number(pt[it.key]);
+            if(Number.isFinite(v)) row0[it.key] = v;
+          }
+        }
+        chartPoints.push(row0);
+        setStats(chartPoints);
+        drawChart();
+        return;
+      }
+
+      const last = chartPoints[chartPoints.length - 1];
+      const pointPeriod = Math.max(1, historySamplePeriodS * historyStride);
+
+      const dt = pt.ts - last.ts;
+
+      // spike guard dla live: slew limiter (ogranicza skoki temp_c do fizycznie możliwych w dt)
+      const lim = SPIKE_LIMITS_C_PER_S.temp_c ?? 2.0;
+      if(dt > 0){
+        const maxJump = lim * dt;
+        const dv = pt.temp_c - last.temp_c;
+        if(Math.abs(dv) > maxJump){
+          pt = { ...pt, temp_c: (last.temp_c + Math.sign(dv) * maxJump) };
+        }
+      }
+
+      if(dt >= pointPeriod * 0.9){
+        const row = { ts: pt.ts, temp_c: pt.temp_c };
+        for(const it of EXTRA_SERIES){
+        if(!it || !it.key) continue;
+          if(pt[it.key] !== undefined && pt[it.key] !== null){
+            const v = Number(pt[it.key]);
+            if(Number.isFinite(v)) row[it.key] = v;
+          }
+        }
+        chartPoints.push(row);
+      } else if(dt > 0){
+        last.ts = pt.ts;
+        last.temp_c = pt.temp_c;
+        for(const it of EXTRA_SERIES){
+        if(!it || !it.key) continue;
+          if(pt[it.key] !== undefined && pt[it.key] !== null){
+            const v = Number(pt[it.key]);
+            if(Number.isFinite(v)) last[it.key] = v;
+          }
+        }
+      }
+
+      if(chartPoints.length > CHART_MAX_POINTS + 200){
+        const stride = Math.ceil(chartPoints.length / CHART_MAX_POINTS);
+        const down = [];
+        for(let i=0;i<chartPoints.length;i+=stride) down.push(chartPoints[i]);
+        chartPoints = down;
+      }
+
+      setStats(chartPoints);
+      drawChart();
+    }
+
+    async function refreshAll(){
+      await Promise.all([loadSetpoints(), refreshStatus()]);
+      await refreshHistory(true);
+    }
+
+    function setRange(hours, doFetch=true){
+      rangeHours = hours;
+      try{ localStorage.setItem(RANGE_KEY, String(hours)); }catch(_e){}
+      for(const btn of document.querySelectorAll('[data-range]')){
+        const h = Number(btn.getAttribute('data-range'));
+        btn.classList.remove('primary');
+        btn.classList.add('ghost');
+        if(h === hours){
+          btn.classList.add('primary');
+          btn.classList.remove('ghost');
+        }
+      }
+      if(doFetch){
+        lastHistoryFetchAt = 0;
+        refreshHistory(true);
+      }
+    }
+
+    async function tick(){
+      try{ await loadSetpointsIfNeeded(); }catch(e){ console.error('loadSetpointsIfNeeded', e); }
+
+      let pt = null;
+      try{ pt = await refreshStatus(); }catch(e){ console.error('refreshStatus', e); }
+
+      if(pt){
+        try{ updateChartWithLivePoint(pt); }catch(e){ console.error('updateChartWithLivePoint', e); }
+      }
+
+      __pollTickN++;
+      if(__pollTickN % HISTORY_POLL_EVERY === 0){
+        try{ await refreshHistory(false); }catch(e){ console.error('refreshHistory', e); }
+      }
+    }
+
+    // init bindings
+    bindPair('sp_target', 'sp_target_slider');
+    bindPair('sp_feeder', 'sp_feeder_slider');
+    bindPair('sp_max', 'sp_max_slider');
+    bindPair('sp_feed_on_work', 'sp_feed_on_work_slider');
+    bindPair('sp_feed_on_hold', 'sp_feed_on_hold_slider');
+    bindPair('sp_feed_off_work', 'sp_feed_off_work_slider');
+    bindPair('sp_feed_off_hold', 'sp_feed_off_hold_slider');
+    bindPair('sp_fan_max', 'sp_fan_max_slider');
+
+    // Fan widget: obroty ikony wg % (nastawa dmuchawy)
+    const _fanN = document.getElementById('sp_fan_max');
+    const _fanS = document.getElementById('sp_fan_max_slider');
+    if(_fanN) _fanN.addEventListener('input', ()=> setFanWidget(_fanN.value));
+    if(_fanS) _fanS.addEventListener('input', ()=> setFanWidget(_fanS.value));
+      bindPair('ab_feed_on', 'ab_feed_on_slider');
+bindPair('ab_tc_delta', 'ab_tc_delta_slider');
+      bindPair('ab_min_off', 'ab_min_off_slider');
+
+
+    // Afterburner bindings
+// Afterburner button + przełącznik w menu
+    setAfterburnerEnabledUi(0);
+    setAfterburnerMenuOpenUi(0);
+
+    const abBtn = document.getElementById('afterburnerBtn');
+    if(abBtn){
+      abBtn.addEventListener('click', ()=>{
+        setAfterburnerMenuOpenUi(!afterburnerMenuOpenUi);
+      });
+    }
+
+    const abSw = document.getElementById('ab_enable');
+    if(abSw){
+      abSw.addEventListener('change', ()=>{
+        setAfterburnerEnabledUi(abSw.checked);
+        markDirty(true);
+        // utrzymaj "pending" dłużej niż interwał odświeżania setpointów (10s)
+        abMarkPending(12000);
+        try{ scheduleAutoApply(450); }catch(_e){}
+      });
+    }
+    document.getElementById('refreshBtn').addEventListener('click', refreshAll);
+    document.getElementById('saveBtn').addEventListener('click', saveSetpoints);
+    document.getElementById('applyBtn').addEventListener('click', applySetpoints);
+
+    enableAutoApplyUi();
+
+    document.getElementById('mockBtn').addEventListener('click', ()=>{
+      forceMockUi = !forceMockUi;
+
+      const b = document.getElementById('mockBtn');
+      if(forceMockUi){
+        b.classList.remove('ghost');
+        b.classList.add('danger');
+        b.textContent = 'Mock: ON';
+        initMockSeriesIfNeeded();
+        showToast('Tryb UI', 'Włączono mock w przeglądarce (status + wykres).');
+        setConnState('mock');
+      } else {
+        b.classList.remove('danger');
+        b.classList.add('ghost');
+        b.textContent = 'Mock: OFF';
+        showToast('Tryb UI', 'Wyłączono mock (wracam do danych z /api/*).');
+      }
+
+      lastHistoryFetchAt = 0;
+      refreshAll();
+    });
+
+    for(const btn of document.querySelectorAll('[data-range]')){
+      btn.addEventListener('click', ()=> setRange(Number(btn.getAttribute('data-range'))));
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    // Interakcja z wykresem: na desktopie działa hover jak wcześniej,
+    // a na telefonie wykres "podąża" za palcem podczas przeciągania.
+    // Ważne: touch-action: none (poniżej) zapobiega scrollowi strony podczas przesuwania po wykresie.
+    canvas.style.touchAction = 'none';
+
+    let pointerDown = false;
+
+    function onPointerDown(ev){
+      pointerDown = true;
+      try{ canvas.setPointerCapture(ev.pointerId); }catch(_e){}
+      handleMove(ev);
+    }
+    function onPointerMove(ev){
+      if(ev.pointerType === 'touch'){
+        if(pointerDown) handleMove(ev);
+      }else{
+        handleMove(ev);
+      }
+    }
+    function onPointerUp(ev){
+      pointerDown = false;
+      try{ canvas.releasePointerCapture(ev.pointerId); }catch(_e){}
+      // Zostawiamy ostatni punkt (nie chowamy tooltipa), bo to wygodne w UI.
+    }
+    function onPointerCancel(_ev){
+      pointerDown = false;
+      handleLeave();
+    }
+
+    // Pointer Events (preferowane)
+    canvas.addEventListener('pointerdown', onPointerDown, {passive:false});
+    canvas.addEventListener('pointermove', onPointerMove, {passive:false});
+    canvas.addEventListener('pointerup', onPointerUp, {passive:true});
+    canvas.addEventListener('pointercancel', onPointerCancel, {passive:true});
+    canvas.addEventListener('pointerleave', (ev)=>{ if(ev.pointerType !== 'touch') handleLeave(); }, {passive:true});
+
+    // Fallback dla przeglądarek bez pointer events (stare iOS):
+    canvas.addEventListener('touchstart', (ev)=>{ ev.preventDefault(); if(ev.touches && ev.touches[0]) handleMove(ev); }, {passive:false});
+    canvas.addEventListener('touchmove',  (ev)=>{ ev.preventDefault(); if(ev.touches && ev.touches[0]) handleMove(ev); }, {passive:false});
+    canvas.addEventListener('touchend',   (_ev)=>{ /* zostawiamy ostatni punkt */ }, {passive:true});
+
+    // Desktop fallback (tylko gdy brak Pointer Events)
+    if (!('PointerEvent' in window)) {
+      canvas.addEventListener('mousemove', handleMove);
+      canvas.addEventListener('mouseleave', handleLeave);
+    }
+
+    // start
+    setSpBadge();
+    initExtraTempsUi();
+    ensureAfterburnerPanelMounted();
+    const savedRange = Number((()=>{ try{ return localStorage.getItem(RANGE_KEY); }catch(_e){} return null; })()) || 24;
+    setRange(savedRange, false);
+    resizeCanvas();
+    refreshAll();
+    setInterval(()=>{
+      if(__tickInFlight) return;
+      __tickInFlight = true;
+      Promise.resolve(tick())
+        .catch(e=>{ console.error(e); })
+        .finally(()=>{ __tickInFlight = false; });
+    }, LIVE_POLL_MS);
+  
+    // --- Collapsible Temperatures section (like Afterburner) ---
+    function updateTempsCount(){
+      try{
+        const cbs = Array.from(document.querySelectorAll('#tempsGrid input[type="checkbox"]'));
+        const on = cbs.filter(cb=>cb.checked).length;
+        const el = document.getElementById('tempsCount');
+        if(el) el.textContent = String(on);
+      }catch(e){}
+    }
+
+    function setTempsOpen(open){
+      const body = document.getElementById('tempsBody');
+      const btn  = document.getElementById('tempsToggle');
+      if(!body || !btn) return;
+      body.classList.toggle('isCollapsed', !open);
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      try{ localStorage.setItem('tempsOpen', open ? '1' : '0'); }catch(e){}
+    }
+
+    function initTempsCollapse(){
+      const btn  = document.getElementById('tempsToggle');
+      const body = document.getElementById('tempsBody');
+      if(!btn || !body) return;
+
+      // default: na telefonie zwinięte, na desktopie rozwinięte (ale pamiętamy ostatni stan)
+      let open = true;
+      try{
+        const saved = localStorage.getItem('tempsOpen');
+        if(saved === '0' || saved === '1') open = (saved === '1');
+        else open = (window.innerWidth >= 900);
+      }catch(e){
+        open = (window.innerWidth >= 900);
+      }
+      setTempsOpen(open);
+
+      btn.addEventListener('click', () => {
+        const isOpen = btn.getAttribute('aria-expanded') === 'true';
+        setTempsOpen(!isOpen);
+      });
+
+      // count badge
+      updateTempsCount();
+      document.getElementById('tempsGrid')?.addEventListener('change', (ev)=>{
+        if(ev.target && ev.target.matches('input[type="checkbox"]')) updateTempsCount();
+      });
+    }
+
+    setTimeout(initTempsCollapse, 0);
+
+
+    // --- Pumps (quick controls under Temperatures) ---
+    const PUMPS_LS_KEY = 'sure_pumps_open_v1';
+    const pumpPending = new Map(); // ch -> { want:int(0/1), until:number }
+
+    function setPumpsOpen(open){
+      const body = document.getElementById('pumpsBody');
+      const btn = document.getElementById('pumpsToggle');
+      if(!body || !btn) return;
+      if(open){
+        body.classList.remove('isCollapsed');
+        btn.setAttribute('aria-expanded','true');
+      }else{
+        body.classList.add('isCollapsed');
+        btn.setAttribute('aria-expanded','false');
+      }
+      try{ localStorage.setItem(PUMPS_LS_KEY, open ? '1' : '0'); }catch(e){}
+    }
+
+    function initPumpsCollapse(){
+      const btn = document.getElementById('pumpsToggle');
+      const body = document.getElementById('pumpsBody');
+      if(!btn || !body) return;
+
+      let open = true;
+      try{
+        const v = localStorage.getItem(PUMPS_LS_KEY);
+        if(v === '0') open = false;
+        else if(v === '1') open = true;
+        else open = !(window.matchMedia && window.matchMedia('(max-width: 620px)').matches);
+      }catch(e){}
+
+      setPumpsOpen(open);
+      btn.addEventListener('click', ()=>{
+        const isOpen = !body.classList.contains('isCollapsed');
+        setPumpsOpen(!isOpen);
+      });
+    }
+
+    function updatePumpsCount(){
+      const c = document.getElementById('pumpsCount');
+      const grid = document.getElementById('pumpsGrid');
+      if(!c || !grid) return;
+      const on = Array.from(grid.querySelectorAll('input[type="checkbox"][data-ch]')).filter(x=>x.checked).length;
+      c.textContent = String(on);
+    }
+
+    function markPumpPending(ch, want, ms=3500){
+      pumpPending.set(ch, { want: Number(want||0), until: Date.now() + ms });
+    }
+    function getPumpPending(ch){
+      const p = pumpPending.get(ch);
+      if(!p) return null;
+      if(Date.now() > p.until){ pumpPending.delete(ch); return null; }
+      return p;
+    }
+
+    async function sendPump(ch, on){
+      const v = on ? 1 : 0;
+      await fetchJson(`/api/rl/1/${ch}/${v}`, { method: 'POST' });
+    }
+
+    function updatePumpsFromStatus(s){
+      try{
+        const grid = document.getElementById('pumpsGrid');
+        if(!grid) return;
+
+        const rel = (typeof getRelaysForUi === 'function') ? getRelaysForUi(s) : {};
+
+        const cbs = grid.querySelectorAll('input[type="checkbox"][data-ch]');
+        for(const cb of cbs){
+          const ch = Number(cb.getAttribute('data-ch'));
+          const key = cb.getAttribute('data-key') || (cb.closest('.pCard') ? cb.closest('.pCard').getAttribute('data-key') : '');
+
+          const actualOn = (Number(rel[ch]) === 1);
+
+          // pending (po kliknięciu) – jeśli istnieje, pokazuj chwilowo stan żądany na przełączniku
+          const pend = (typeof getPumpPending === 'function') ? getPumpPending(ch) : null;
+          const shownOn = pend ? (pend.want === 1) : actualOn;
+
+          cb.checked = !!shownOn;
+
+          // tekst WŁ/WYŁ
+          const stateEl = (key && document.getElementById(`pstate_${key}`)) || (cb.closest('.pCard') ? cb.closest('.pCard').querySelector('.pState') : null);
+          if(stateEl) stateEl.textContent = actualOn ? 'WŁ' : 'WYŁ';
+
+          // badge + kropka (kropka jest stylowana po klasie .on/.off)
+          const badgeEl = (key && document.getElementById(`pbadge_${key}`)) || (cb.closest('.pCard') ? cb.closest('.pCard').querySelector('.pBottom .badge') : null);
+          if(badgeEl){
+            badgeEl.classList.toggle('on',  actualOn);
+            badgeEl.classList.toggle('off', !actualOn);
+          }
+
+          const badgeTxt = (key && document.getElementById(`pbadge_txt_${key}`)) || (badgeEl ? badgeEl.querySelector('.badgeTxt') : null);
+          if(badgeTxt) badgeTxt.textContent = `R${ch}`;
+
+          // wygaś pending, gdy UI dogoni stan
+          if(pend && shownOn === actualOn && (typeof clearPumpPending === 'function')){
+            clearPumpPending(ch);
+          }
+        }
+
+        if(typeof updatePumpsCount === 'function') updatePumpsCount();
+      }catch(_e){
+        // nie przerywaj refreshStatus – inaczej UI pokaże "łącze: BŁĄD"
+      }
+    }
+
+    function initPumpsUi(){
+      const grid = document.getElementById('pumpsGrid');
+      if(!grid) return;
+
+      grid.querySelectorAll('input[type="checkbox"][data-ch]').forEach(cb=>{
+        if(cb.dataset && cb.dataset.pumpBound === '1') return;
+        if(cb.dataset) cb.dataset.pumpBound = '1';
+
+        cb.addEventListener('change', async ()=>{
+          const ch = Number(cb.dataset.ch || '0');
+          const want = cb.checked ? 1 : 0;
+          if(!Number.isFinite(ch) || ch <= 0){
+            cb.checked = !cb.checked;
+            return;
+          }
+
+          cb.disabled = true;
+          markPumpPending(ch, want, 3500);
+          updatePumpsCount();
+
+          try{
+            await sendPump(ch, want === 1);
+          }catch(e){
+            console.warn('pump set failed', e);
+            pumpPending.delete(ch);
+            cb.checked = !cb.checked;
+            showToast('Pompy', 'Błąd sterowania pompą (sprawdź łączność).', 'err', 4000);
+          }finally{
+            cb.disabled = false;
+          }
+
+          try{ await refreshStatus(true); }catch(e){}
+        });
+      });
+
+      updatePumpsCount();
+    }
+
+    setTimeout(()=>{ initPumpsCollapse(); initPumpsUi(); }, 0);
+
+    // --- Locking for all setpoints (and Afterburner) to prevent accidental changes ---
+    function applyLockState(root, locked, opts){
+      if(!root) return;
+      root.classList.toggle('isLocked', !!locked);
+
+      // disable only interactive controls (allow scrolling/collapsing)
+      const disableSel = (opts && opts.disableSel) || 'input, select, textarea, button.btn.primary';
+      const ignores = new Set(((opts && opts.btnIds) || []).filter(Boolean));
+
+      root.querySelectorAll(disableSel).forEach(el=>{
+        if(ignores.has(el.id)) return;
+        if(el?.dataset?.lockToggle === '1') return;
+        try{ el.disabled = !!locked; }catch(e){}
+      });
+    }
+
+    function setupLockGroup(groupKey, rootIds, btnIds, disableSel){
+      const roots = (Array.isArray(rootIds) ? rootIds : [rootIds])
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+
+      const btns = (Array.isArray(btnIds) ? btnIds : [btnIds])
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+
+      if(!roots.length || !btns.length) return;
+
+      // Global shared state (prevents "odbicie" when init runs twice / multiple handlers exist)
+      window.__lockState = window.__lockState || {};
+      if(typeof window.__lockState[groupKey] !== 'boolean'){
+        // ZAWSZE startuj z zablokowaną edycją (odświeżenie strony = blokada)
+        window.__lockState[groupKey] = true;
+      }
+
+      let lastToggleTs = 0;
+
+      function render(){
+        const locked = !!window.__lockState[groupKey];
+
+        btns.forEach(btn=>{
+          btn.textContent = locked ? '🔒' : '🔓';
+          btn.classList.toggle('unlocked', !locked);
+          btn.setAttribute('aria-pressed', (!locked).toString());
+          btn.title = locked ? 'Odblokuj edycję' : 'Zablokuj edycję';
+        });
+
+        const ignoreIds = btns.map(b=>b.id).filter(Boolean);
+        roots.forEach(root=>{
+          applyLockState(root, locked, { btnIds: ignoreIds, disableSel });
+        });
+      }
+
+      function onToggle(ev){
+        try{
+          ev.preventDefault();
+          ev.stopPropagation();
+        }catch(e){}
+        const now = Date.now();
+        // Anti-bounce: mobile/touch can generate rapid duplicate events
+        if(now - lastToggleTs < 220) return;
+        lastToggleTs = now;
+
+        window.__lockState[groupKey] = !window.__lockState[groupKey];
+        render();
+      }
+
+      // Bind once per button (prevents double listeners if code executes twice)
+      btns.forEach(btn=>{
+        if(btn.dataset && btn.dataset.lockBound === '1') return;
+        if(btn.dataset) btn.dataset.lockBound = '1';
+        try{ btn.style.touchAction = 'manipulation'; }catch(e){}
+        btn.addEventListener('click', onToggle, { passive: false });
+      });
+
+      // Expose lock API (optional external control)
+      window.__lockGroups = window.__lockGroups || {};
+      window.__lockGroups[groupKey] = {
+        setLocked: (v)=>{ window.__lockState[groupKey] = !!v; render(); },
+        getLocked: ()=> !!window.__lockState[groupKey],
+        render
+      };
+
+      render();
+    }
+
+    function initLocks(){
+      // Guard against duplicate init (e.g. cached script executed twice)
+      if(window.__locksInited) return;
+      window.__locksInited = true;
+
+      // "Nastawy" (główne) – kłódka dotyczy tylko tej karty (np. temp. zadana)
+      setupLockGroup('setpoints', 'setpointsCard', 'lockSetpointsBtn', 'input, select, textarea, button.btn.primary');
+
+      // "Nastawy systemowe" – osobna kłódka, NIE wpływa na kartę "Nastawy"
+      setupLockGroup('sys', 'sysDrawer', 'sysLockProxy', 'input, select, textarea, button.btn.primary');
+
+      // Afterburner menu – osobna kłódka
+      setupLockGroup('afterburner', 'afterburnerMenu', 'lockAfterburnerBtn', 'input, select, textarea');
+    }
+
+    setTimeout(initLocks, 0);
+
+// Helper: po zamknięciu menu/odświeżeniu zawsze blokuj edycję
+
+
+</script>
+<!-- __SURE_TOOLTIP_CLAMP__ -->
+<script>
+(() => {
+  const PAD = 8;
+
+  // ile podnieść dymek (dotyk: więcej, mysz: mniej)
+  const LIFT_COARSE = 54; // palec
+  const LIFT_FINE   = 28; // mysz/trackpad
+
+  const SELECTORS = [
+    '#chartTooltip', '#chartTip', '#tooltip', '#tt',
+    '.chart-tooltip', '.tooltip', '.tt', '.hover-tooltip',
+    '[id*="tooltip"]', '[class*="tooltip"]',
+    '[id*="tip"]', '[class*="tip"]'
+  ];
+
+  function looksLikeChartBubble(el) {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return false;
+    if (cs.position !== 'absolute' && cs.position !== 'fixed') return false;
+
+    const r = el.getBoundingClientRect();
+    if (r.width < 40 || r.height < 16) return false;
+
+    const t = (el.textContent || '').trim();
+    if (!(/[0-2]\d:\d\d/.test(t) || t.includes('Piec') || t.includes('pkt'))) return false;
+
+    return true;
+  }
+
+  function pickTooltip() {
+    for (const sel of SELECTORS) {
+      const el = document.querySelector(sel);
+      if (el && looksLikeChartBubble(el)) return el;
+    }
+    return null;
+  }
+
+  function getTransformTx(cs) {
+    const tr = cs.transform;
+    if (!tr || tr === 'none') return 0;
+    const m = tr.match(/matrix\(([^)]+)\)/);
+    if (m) {
+      const parts = m[1].split(',').map(s => parseFloat(s.trim()));
+      if (parts.length === 6 && Number.isFinite(parts[4])) return parts[4];
+    }
+    return 0;
+  }
+
+  function shiftX(el, dx) {
+    const cs = getComputedStyle(el);
+    const left = parseFloat(cs.left);
+    if (Number.isFinite(left)) {
+      el.style.left = (left + dx) + 'px';
+      return;
+    }
+    const tx = getTransformTx(cs);
+    el.style.transform = `translateX(${tx + dx}px)`;
+  }
+
+  function applyLift(el) {
+    const coarse = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    const lift = coarse ? LIFT_COARSE : LIFT_FINE;
+
+    // bazowo ustawiamy stały "lift" przez margin-top (nie psuje left/top/transform)
+    // potem korygujemy, żeby nie wyszedł poza górę/dół viewportu
+    el.style.marginTop = `-${lift}px`;
+
+    const r = el.getBoundingClientRect();
+    const vh = document.documentElement.clientHeight || window.innerHeight;
+
+    let corr = 0;
+    if (r.top < PAD) corr = PAD - r.top;
+    else if (r.bottom > vh - PAD) corr = (vh - PAD) - r.bottom;
+
+    if (corr !== 0) {
+      // korekta względem bazowego lift (bez dryfowania)
+      el.style.marginTop = `${-lift + corr}px`;
+    }
+  }
+
+  function clampTooltip(el) {
+    const r = el.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth || window.innerWidth;
+
+    let boundsLeft = PAD;
+    let boundsRight = vw - PAD;
+
+    const op = el.offsetParent;
+    if (op && op !== document.body && op !== document.documentElement) {
+      const br = op.getBoundingClientRect();
+      boundsLeft = Math.max(boundsLeft, br.left + PAD);
+      boundsRight = Math.min(boundsRight, br.right - PAD);
+    }
+
+    boundsLeft = Math.max(boundsLeft, PAD);
+    boundsRight = Math.min(boundsRight, vw - PAD);
+
+    let dx = 0;
+    if (r.right > boundsRight) dx = boundsRight - r.right;
+    else if (r.left < boundsLeft) dx = boundsLeft - r.left;
+
+    if (dx !== 0) shiftX(el, dx);
+  }
+
+  function tick() {
+    const el = pickTooltip();
+    if (el) {
+      applyLift(el);     // <-- podnieś dymek, żeby palec nie zasłaniał
+      clampTooltip(el);  // <-- clamp X do panelu/viewportu
+    }
+    requestAnimationFrame(tick);
+  }
+
+  requestAnimationFrame(tick);
+})();
+    // workBtn: START/STOP przez API (nie działa w trybie Manualna)
+    (function(){
+      const wb = document.getElementById('workBtn');
+      if(!wb) return;
+      if(wb.dataset && wb.dataset.toggleBound === '1') return;
+      if(wb.dataset) wb.dataset.toggleBound = '1';
+
+      wb.addEventListener('click', async ()=>{
+        try{
+          if(typeof manual === 'object' && manual.armed) return; // w Manualna nie dotykamy stanu pracy
+        }catch(e){}
+
+        wb.disabled = true;
+        try{
+          await fetchJson('/api/boiler/toggle', { method: 'POST' });
+        }catch(e){
+          console.warn('boiler/toggle failed', e);
+        }finally{
+          wb.disabled = false;
+        }
+
+        // odśwież status, żeby UI pokazało realny stan (STATE/ALARM/work_state)
+        try{ await refreshStatus(true); }catch(e){}
+      });
+    })();
+
+
+/* PATCH_LOADSETPOINTS_ALIAS_V1 */
+async function loadSetpointsIfNeeded(force=false){
+  try{
+    const now = Date.now();
+    window.__spIfNeeded_last = window.__spIfNeeded_last || 0;
+    if(force || (now - window.__spIfNeeded_last) > 5000){
+      window.__spIfNeeded_last = now;
+      if(typeof loadSetpoints === "function") return await loadSetpoints();
+    }
+  }catch(e){
+    console.warn("loadSetpointsIfNeeded failed:", e);
+  }
+  return null;
+}
+</script>
+
+<!-- PATCH_UI_FETCH_STATUS_CACHE_V1 -->
+<script>
+/* PATCH_UI_FETCH_STATUS_CACHE_V1
+   Cel: zlikwidować "falowanie" UI (0.0°C / --) spowodowane krótkimi oknami ok:false / pustym payloadem.
+   Mechanizm:
+   1) client-side cache ostatniego dobrego /api/status i fallback (stale=true) przez krótki czas,
+   2) histereza na setConnState + opóźnione czyszczenie temperatur.
+*/
+(function(){
+  try{
+    const origFetch = window.fetch;
+    if(typeof origFetch !== 'function') return;
+
+    const cache = window.__statusCache || {
+      lastGood: null,
+      lastGoodAtMs: 0,
+      okStreak: 0,
+      badStreak: 0,
+      MIN_OK_STREAK: 2,
+      MIN_BAD_STREAK: 3,
+      MAX_STALE_MS: 15000,
+    };
+    window.__statusCache = cache;
+
+    // Histereza na connState
+    try{
+      if(typeof setConnState === 'function' && !setConnState.__patched_hyst){
+        const origSetConnState = setConnState;
+        const wrapped = function(state){
+          const good = (state === 'ok' || state === 'mock');
+          if(good){
+            cache.okStreak++; cache.badStreak = 0;
+            if(cache.okStreak < cache.MIN_OK_STREAK && wrapped.__lastStable){
+              return;
+            }
+            wrapped.__lastStable = state;
+            cache.okStreak = 0;
+            return origSetConnState(state);
+          }else{
+            cache.badStreak++; cache.okStreak = 0;
+            if(cache.badStreak < cache.MIN_BAD_STREAK && wrapped.__lastStable){
+              return;
+            }
+            wrapped.__lastStable = state;
+            cache.badStreak = 0;
+            return origSetConnState(state);
+          }
+        };
+        wrapped.__patched_hyst = true;
+        setConnState = wrapped;
+      }
+    }catch(e){}
+
+    // Nie czyść temperatur na pojedynczym potknięciu
+    try{
+      if(typeof setTempsErr === 'function' && !setTempsErr.__patched_smooth){
+        const origSetTempsErr = setTempsErr;
+        const wrappedErr = function(){
+          if(cache.badStreak > 0 && cache.badStreak < cache.MIN_BAD_STREAK) return;
+          return origSetTempsErr.apply(this, arguments);
+        };
+        wrappedErr.__patched_smooth = true;
+        setTempsErr = wrappedErr;
+      }
+    }catch(e){}
+
+    // Wrapper fetch dla /api/status
+    window.fetch = async function(input, init){
+      const url = (typeof input === 'string') ? input : (input && input.url) ? input.url : '';
+      const isStatus = url.includes('/api/status');
+      const res = await origFetch(input, init);
+      if(!isStatus) return res;
+
+      try{
+        const clone = res.clone();
+        const txt = await clone.text();
+        let j = null;
+        try{ j = JSON.parse(txt); }catch(_){ j = null; }
+
+        const now = Date.now();
+        const ok = (j && j.ok === true);
+        const hasData = (j && ((j.received_raw && j.received_raw.length > 0) || (j.temp_c !== null)));
+
+        if(ok && hasData){
+          cache.lastGood = j;
+          cache.lastGoodAtMs = now;
+          return res; // oryginalna odpowiedź
+        }
+
+        const age = now - (cache.lastGoodAtMs || 0);
+        if(cache.lastGood && age <= cache.MAX_STALE_MS){
+          const fb = Object.assign({}, cache.lastGood);
+          fb.stale = true;
+          fb.stale_age_ms = age;
+          // Zachowujemy source, ale oznaczamy stale
+          const body = JSON.stringify(fb);
+          const hdrs = new Headers(res.headers);
+          hdrs.set('content-type', 'application/json; charset=utf-8');
+          return new Response(body, { status: 200, statusText: 'OK', headers: hdrs });
+        }
+      }catch(e){}
+
+      return res;
+    };
+  }catch(_){}
+})();
+</script>
+
+</body>
+</html>

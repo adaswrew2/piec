@@ -1,0 +1,6 @@
+../Core/Src/app_diag.c:9:24:tag4	16	static
+../Core/Src/app_diag.c:17:17:tag_from_str	24	static
+../Core/Src/app_diag.c:27:6:app_diag_boot	8	static
+../Core/Src/app_diag.c:53:6:app_diag_mark	16	static
+../Core/Src/app_diag.c:59:19:app_diag_get	4	static
+../Core/Src/app_diag.c:64:6:app_diag_save_fault	24	static

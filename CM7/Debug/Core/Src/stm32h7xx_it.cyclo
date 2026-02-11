@@ -1,0 +1,17 @@
+../../Drivers/CMSIS/Include/core_cm7.h:2156:34:__NVIC_SystemReset	1
+../Core/Src/stm32h7xx_it.c:65:13:dbg_write	5
+../Core/Src/stm32h7xx_it.c:87:39:fault_report	0
+../Core/Src/stm32h7xx_it.c:98:45:hardfault_c	0
+../Core/Src/stm32h7xx_it.c:103:45:memmanage_c	0
+../Core/Src/stm32h7xx_it.c:108:45:busfault_c	0
+../Core/Src/stm32h7xx_it.c:113:45:usagefault_c	0
+../Core/Src/stm32h7xx_it.c:131:6:NMI_Handler	1
+../Core/Src/stm32h7xx_it.c:145:29:HardFault_Handler	1
+../Core/Src/stm32h7xx_it.c:160:29:MemManage_Handler	1
+../Core/Src/stm32h7xx_it.c:175:29:BusFault_Handler	1
+../Core/Src/stm32h7xx_it.c:190:29:UsageFault_Handler	1
+../Core/Src/stm32h7xx_it.c:205:6:SVC_Handler	1
+../Core/Src/stm32h7xx_it.c:216:6:DebugMon_Handler	1
+../Core/Src/stm32h7xx_it.c:227:6:PendSV_Handler	1
+../Core/Src/stm32h7xx_it.c:238:6:SysTick_Handler	1
+../Core/Src/stm32h7xx_it.c:257:6:EXTI15_10_IRQHandler	1

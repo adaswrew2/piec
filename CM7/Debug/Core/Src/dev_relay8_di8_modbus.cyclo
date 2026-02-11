@@ -1,0 +1,6 @@
+../Core/Src/dev_relay8_di8_modbus.c:3:6:relay8_di8_init	3
+../Core/Src/dev_relay8_di8_modbus.c:18:6:relay8_di8_task	12
+../Core/Src/dev_relay8_di8_modbus.c:60:5:relay8_di8_set_relay	8
+../Core/Src/dev_relay8_di8_modbus.c:76:9:relay8_di8_get_relays	2
+../Core/Src/dev_relay8_di8_modbus.c:81:9:relay8_di8_get_inputs	2
+../Core/Src/dev_relay8_di8_modbus.c:86:9:relay8_di8_valid	2

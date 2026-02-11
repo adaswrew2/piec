@@ -1,0 +1,5 @@
+../LWIP/App/lwip.c:71:6:MX_LWIP_Init	24	static
+../LWIP/App/lwip.c:127:13:Ethernet_Link_Periodic_Handle	16	static
+../LWIP/App/lwip.c:153:6:MX_LWIP_Process	8	static
+../LWIP/App/lwip.c:194:9:app_lwip_process_busy	4	static
+../LWIP/App/lwip.c:204:13:ethernet_link_status_updated	16	static

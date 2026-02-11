@@ -1,0 +1,9 @@
+../Core/Src/main.c:132:13:SWV_ITM_Init	3
+../Core/Src/main.c:183:5:_write	9
+../Core/Src/main.c:227:5:main	16
+../Core/Src/main.c:462:6:SystemClock_Config	4
+../Core/Src/main.c:506:13:MX_UART4_Init	5
+../Core/Src/main.c:547:13:MX_GPIO_Init	1
+../Core/Src/main.c:568:13:PrintNetInfo	4
+../Core/Src/main.c:587:6:BSP_PB_Callback	2
+../Core/Src/main.c:599:6:Error_Handler	1

@@ -1,0 +1,3 @@
+../Core/Src/modules_stub.c:4:27:modules_get_th_temp10	16	static
+../Core/Src/modules_stub.c:11:27:modules_get_th_hum10	16	static
+../Core/Src/modules_stub.c:18:27:modules_get_th_last_rc	16	static
