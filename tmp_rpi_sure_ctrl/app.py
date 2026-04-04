@@ -3566,41 +3566,41 @@ def _audit_target_source_text(item: Dict[str, Any]) -> str:
 
 @app.middleware("http")
 async def _sure_setpoints_audit_mw(request, call_next):
-    try:
-        path = getattr(getattr(request, "url", None), "path", "") or ""
-        method = (getattr(request, "method", "") or "").upper()
+    path = getattr(getattr(request, "url", None), "path", "") or ""
+    method = (getattr(request, "method", "") or "").upper()
 
-        watch = path in ("/api/setpoints", "/api/config", "/api/control/profile", "/api/control/schedule") and method in ("POST", "PUT", "PATCH")
-        old_all = None
-        if watch:
-            try:
-                old_all = _setpoints_payload_now()
-            except Exception:
-                old_all = None
-
-        t0 = time.time()
+    watch = path in ("/api/setpoints", "/api/config", "/api/control/profile", "/api/control/schedule") and method in ("POST", "PUT", "PATCH")
+    old_all = None
+    if watch:
         try:
-            resp = await call_next(request)
-        except Exception as e:
-            if watch:
-                _audit_setpoints_write({
-                    "ts": time.time(),
-                    "event": "setpoints_error",
-                    "path": path,
-                    "method": method,
-                    "client": getattr(getattr(request, "client", None), "host", None),
-                    "error": str(e),
-                })
-            raise
-
-        if not watch:
-            return resp
-
-        try:
-            new_all = _setpoints_payload_now()
+            old_all = _setpoints_payload_now()
         except Exception:
-            new_all = None
+            old_all = None
 
+    t0 = time.time()
+    try:
+        resp = await call_next(request)
+    except Exception as e:
+        if watch:
+            _audit_setpoints_write({
+                "ts": time.time(),
+                "event": "setpoints_error",
+                "path": path,
+                "method": method,
+                "client": getattr(getattr(request, "client", None), "host", None),
+                "error": str(e),
+            })
+        raise
+
+    if not watch:
+        return resp
+
+    try:
+        new_all = _setpoints_payload_now()
+    except Exception:
+        new_all = None
+
+    try:
         old_pick = _audit_setpoints_snapshot(old_all or {})
         new_pick = _audit_setpoints_snapshot(new_all or {})
         if old_pick != new_pick:
@@ -3615,11 +3615,11 @@ async def _sure_setpoints_audit_mw(request, call_next):
                 dt_ms=int((time.time() - t0) * 1000),
                 source="api_request",
             )
-
-        return resp
     except Exception:
-        # middleware nie może zatrzymać aplikacji
-        return await call_next(request)
+        # audit nie może zatrzymać zwrotu poprawnej odpowiedzi do klienta
+        return resp
+
+    return resp
 # --- __SURE_SETPOINTS_AUDIT__ END ---
 
 

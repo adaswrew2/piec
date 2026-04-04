@@ -354,10 +354,9 @@ static int ds18_read_fc(ds18b20_rs485_t *dev, uint8_t fc, uint16_t start_reg, ui
 
 static int ds18_read_frame(ds18b20_rs485_t *dev, uint16_t start_reg, uint16_t *out_regs, uint8_t *out_fc)
 {
-  (void)start_reg;
   if (!dev || !out_regs) return -1;
   if (out_fc) *out_fc = 3u;
-  return ds18_read_fc(dev, 3u, 0u, out_regs);
+  return ds18_read_fc(dev, 3u, start_reg, out_regs);
 }
 
 static int ds18_read_best_variant(ds18b20_rs485_t *dev, uint16_t *out_regs, uint8_t *out_fc, uint16_t *out_start_reg)
@@ -560,14 +559,64 @@ void ds18b20_rs485_request(ds18b20_rs485_t *dev)
 
 static uint8_t ds18_try_config(ds18b20_rs485_t *dev, uint32_t now_ms)
 {
-  (void)now_ms;
   if (!dev || !dev->mb) return 0u;
+
+  if (dev->cfg_done != 0u) return 0u;
+
+#if !(defined(APP_DS18_DISABLE_AUTOREPORT_WRITE) && (APP_DS18_DISABLE_AUTOREPORT_WRITE)) && \
+    !(defined(APP_DS18_LONG_CABLE_MODE_WRITE) && (APP_DS18_LONG_CABLE_MODE_WRITE))
+  (void)now_ms;
   dev->cfg_done = 1u;
   dev->cfg_tries = 0u;
   s_autoreport_restore_pending = 0u;
   s_autoreport_restore_due_ms = 0u;
   s_long_mode_restore_pending = 0u;
   return 0u;
+#else
+  if (dev->cfg_tries >= (uint8_t)APP_DS18_CFG_RETRY_MAX)
+  {
+    dev->cfg_done = 1u;
+    s_autoreport_restore_pending = 0u;
+    s_autoreport_restore_due_ms = 0u;
+    s_long_mode_restore_pending = 0u;
+    return 0u;
+  }
+
+#if defined(APP_DS18_DISABLE_AUTOREPORT_WRITE) && (APP_DS18_DISABLE_AUTOREPORT_WRITE)
+  if (modbus_rtu_write_single_reg_u16(dev->mb, dev->addr,
+                                      ds18_cfg_reg((uint16_t)DS18_AUTO_REPORT_REG),
+                                      0u) != 0)
+  {
+    if (dev->cfg_tries < 0xFFu) dev->cfg_tries++;
+    return 0u;
+  }
+#endif
+
+#if defined(APP_DS18_LONG_CABLE_MODE_WRITE) && (APP_DS18_LONG_CABLE_MODE_WRITE)
+  if (modbus_rtu_write_single_reg_u16(dev->mb, dev->addr,
+                                      ds18_cfg_reg((uint16_t)DS18_LONG_CABLE_REG),
+                                      (uint16_t)((APP_DS18_LONG_CABLE_MODE != 0u) ? 1u : 0u)) != 0)
+  {
+    if (dev->cfg_tries < 0xFFu) dev->cfg_tries++;
+    return 0u;
+  }
+#endif
+
+  dev->cfg_done = 1u;
+  dev->cfg_tries = 0u;
+  s_autoreport_restore_pending = 0u;
+  s_autoreport_restore_due_ms = 0u;
+  s_long_mode_restore_pending = 0u;
+
+#if defined(APP_DS18_CFG_SETTLE_MS) && (APP_DS18_CFG_SETTLE_MS > 0u)
+  dev->holdoff_until_ms = now_ms + (uint32_t)APP_DS18_CFG_SETTLE_MS;
+  dev->next_ms = dev->holdoff_until_ms;
+  return 1u;
+#else
+  (void)now_ms;
+  return 0u;
+#endif
+#endif
 }
 
 void ds18b20_rs485_task(ds18b20_rs485_t *dev, uint32_t now_ms)

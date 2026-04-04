@@ -11839,10 +11839,8 @@ function setWorkStateFromStatus(s){
         setConnState('bad');
         try{ setTempsErr(); }catch(_){}
         _addLog('hardware', 'Awaria łączności', 'Nie udało się pobrać statusu ze sterownika.', 'conn_bad_exc');
-        return null;
         processStatusForAlarms(null, 'bad');
         setAge(null);
-        try{ setTempsErr(); }catch(_){ }
         return null;
       }
       } finally {
