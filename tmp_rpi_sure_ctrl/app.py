@@ -1928,17 +1928,17 @@ def _boiler_manual_exit_sequence() -> Dict[str, Any]:
     return out
 
 
-@app.post("/api/boiler/start")
+@app.post("/api/boiler/start", dependencies=[Depends(ui_auth)])
 def api_boiler_start():
     return _boiler_start_sequence()
 
 
-@app.post("/api/boiler/stop")
+@app.post("/api/boiler/stop", dependencies=[Depends(ui_auth)])
 def api_boiler_stop():
     return _boiler_stop_sequence()
 
 
-@app.post("/api/boiler/alarm_reset")
+@app.post("/api/boiler/alarm_reset", dependencies=[Depends(ui_auth)])
 def api_boiler_alarm_reset():
     out = _boiler_alarm_reset_sequence()
     out["action"] = "alarm_reset"
@@ -1946,7 +1946,7 @@ def api_boiler_alarm_reset():
     return out
 
 
-@app.post("/api/boiler/toggle")
+@app.post("/api/boiler/toggle", dependencies=[Depends(ui_auth)])
 def api_boiler_toggle():
     # Prefer a fresh read from STM; fall back to cached /api/status model
     st_dict = _boiler_read_status()
@@ -2234,7 +2234,7 @@ def _ui_page_auth_or_redirect(request: Request) -> Tuple[Optional[str], Optional
     if _ui_is_local_kiosk_route(request) and _ui_is_loopback_request(request):
         request.state.ui_auth_user = "kiosk-local"
         request.state.ui_auth_source = "kiosk-local"
-        request.state.ui_auth_issue_cookie = False
+        request.state.ui_auth_issue_cookie = True
         return "kiosk-local", "kiosk-local", None
     user, source = _ui_auth_from_request(request)
     if user:
@@ -8694,7 +8694,7 @@ def get_setpoints():
         payload = _setpoints_payload_now()
     return {"setpoints": payload, "updated_at": SETPOINTS_UPDATED_AT}
 
-@app.post("/api/setpoints")
+@app.post("/api/setpoints", dependencies=[Depends(ui_auth)])
 def set_setpoints(payload: Dict[str, Any]):
     global SETPOINTS, SETPOINTS_UPDATED_AT, SETPOINTS_EXTRAS
 
@@ -8823,7 +8823,7 @@ def set_setpoints(payload: Dict[str, Any]):
 
     return {"ok": True, "setpoints": out, "updated_at": SETPOINTS_UPDATED_AT}
 
-@app.post("/api/setpoints/apply")
+@app.post("/api/setpoints/apply", dependencies=[Depends(ui_auth)])
 def apply_setpoints():
     _cfg_send("SAVE")
     try:
@@ -8974,7 +8974,7 @@ def _set_relay_target_with_retries(ch: int, desired: int, manual_mode: bool = Fa
         time.sleep(0.12 + (0.08 * _attempt))
     return last_err
 
-@app.post("/api/pumps/intent")
+@app.post("/api/pumps/intent", dependencies=[Depends(ui_auth)])
 def api_pumps_intent(payload: Dict[str, Any]):
     global SETPOINTS, SETPOINTS_UPDATED_AT, SETPOINTS_EXTRAS
 
@@ -9204,7 +9204,7 @@ def api_diag_pumps_ui_blink_get(limit: int = 40):
         "ts": time.time(),
     }
 
-@app.post("/api/diag/pumps/ui-blink/clear")
+@app.post("/api/diag/pumps/ui-blink/clear", dependencies=[Depends(ui_auth)])
 def api_diag_pumps_ui_blink_clear():
     global _PUMP_UI_DIAG_SEQ
     with _PUMP_DIAG_LOCK:
@@ -9212,7 +9212,7 @@ def api_diag_pumps_ui_blink_clear():
         _PUMP_UI_DIAG_SEQ = 0
     return {"ok": True, "cleared": True, "ts": time.time()}
 
-@app.post("/api/diag/pumps/blackbox/clear")
+@app.post("/api/diag/pumps/blackbox/clear", dependencies=[Depends(ui_auth)])
 def api_diag_pumps_blackbox_clear():
     global _PUMP_DIAG_LAST_SAMPLE, _PUMP_UI_DIAG_SEQ
     with _PUMP_DIAG_LOCK:
@@ -9233,19 +9233,19 @@ def api_config_get():
     return {"ok": True, "config": payload, "updated_at": SETPOINTS_UPDATED_AT}
 
 
-@app.put("/api/config")
+@app.put("/api/config", dependencies=[Depends(ui_auth)])
 def api_config_put(payload: Dict[str, Any]):
     out = set_setpoints(payload)
     return {"ok": True, "config": out.get("setpoints", {}), "updated_at": out.get("updated_at", time.time())}
 
-@app.post("/api/boiler/manual_on")
+@app.post("/api/boiler/manual_on", dependencies=[Depends(ui_auth)])
 def api_boiler_manual_on():
     out = _boiler_manual_on_sequence()
     out["mode"] = "MANUAL"
     out["ts"] = time.time()
     return out
 
-@app.post("/api/boiler/manual_off")
+@app.post("/api/boiler/manual_off", dependencies=[Depends(ui_auth)])
 def api_boiler_manual_off():
     out = _boiler_manual_exit_sequence()
     out["mode"] = "AUTO"
@@ -9254,7 +9254,7 @@ def api_boiler_manual_off():
     out["ts"] = time.time()
     return out
 
-@app.post("/api/boiler/manual_exit")
+@app.post("/api/boiler/manual_exit", dependencies=[Depends(ui_auth)])
 def api_boiler_manual_exit():
     out = _boiler_manual_exit_sequence()
     out["mode"] = "AUTO"
@@ -9263,7 +9263,7 @@ def api_boiler_manual_exit():
     return out
 
 
-@app.post("/api/control/boiler")
+@app.post("/api/control/boiler", dependencies=[Depends(ui_auth)])
 def api_control_boiler(payload: Dict[str, Any]):
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Expected JSON object.")
@@ -9306,12 +9306,12 @@ def api_control_boiler(payload: Dict[str, Any]):
     return {"ok": True, "action": action, "ts": time.time()}
 
 
-@app.post("/api/control/pumps/intent")
+@app.post("/api/control/pumps/intent", dependencies=[Depends(ui_auth)])
 def api_control_pumps_intent(payload: Dict[str, Any]):
     return api_pumps_intent(payload)
 
 
-@app.post("/api/control/profile")
+@app.post("/api/control/profile", dependencies=[Depends(ui_auth)])
 def api_control_profile(payload: Dict[str, Any]):
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Expected JSON object.")
@@ -9323,7 +9323,7 @@ def api_control_profile(payload: Dict[str, Any]):
     return {"ok": True, "profile": cfg.get("profile_active"), "updated_at": SETPOINTS_UPDATED_AT}
 
 
-@app.post("/api/control/schedule")
+@app.post("/api/control/schedule", dependencies=[Depends(ui_auth)])
 def api_control_schedule(payload: Dict[str, Any]):
     if not isinstance(payload, dict):
         raise HTTPException(status_code=400, detail="Expected JSON object.")

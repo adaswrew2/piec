@@ -100,9 +100,6 @@ void app_watchdog_kick(void)
   uint32_t now = HAL_GetTick();
   if ((uint32_t)(now - last_lwip_ms) >= 5u) {
     extern uint8_t app_lwip_process_busy(void);
-    if (modbus_rtu_is_busy()) {
-      return;
-    }
     if (app_lwip_process_busy()) {
       return;
     }
