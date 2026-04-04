@@ -1131,7 +1131,7 @@ def _send_rl_now(addr: int, ch: int, state: str) -> Dict[str, Any]:
         detail = f"{detail}; {last_err}"
     raise HTTPException(status_code=409, detail=detail)
 
-@app.post("/api/rl/{addr}/{ch}/{state}")
+@app.post("/api/rl/{addr}/{ch}/{state}", dependencies=[Depends(ui_auth)])
 def api_rl(addr: int, ch: int, state: str, manual: int = 0):
     st_norm = str(state or "").strip().upper()
     wants_on = st_norm in ("1", "ON", "TRUE")
@@ -1276,7 +1276,7 @@ def _build_export_zip(days: int) -> Tuple[str, str]:
     filename = f"sure_export_{days_i}d_{datetime.utcfromtimestamp(now).strftime('%Y%m%d_%H%M%S')}.zip"
     return tmp_path, filename
 
-@app.post("/api/vfd/hz/{hz}")
+@app.post("/api/vfd/hz/{hz}", dependencies=[Depends(ui_auth)])
 def api_vfd_hz(hz: float):
     try:
         hz_val = float(hz)
@@ -1541,7 +1541,7 @@ def api_vfd_hz(hz: float):
         out["warn"] = "; ".join(str(w) for w in warn_parts if str(w).strip())[:600]
     return out
 
-@app.post("/api/bind/{target}/{addr}/{ch}")
+@app.post("/api/bind/{target}/{addr}/{ch}", dependencies=[Depends(ui_auth)])
 def api_bind(target: str, addr: int, ch: int):
     t = target.strip().upper()
     if t not in ("TEMP", "R1", "R2"):
