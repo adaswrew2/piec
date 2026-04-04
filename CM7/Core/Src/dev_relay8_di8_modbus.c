@@ -1,4 +1,5 @@
 #include "dev_relay8_di8_modbus.h"
+#include "app_config.h"
 
 void relay8_di8_init(relay8_di8_modbus_t *dev, modbus_rtu_t *mb, uint8_t slave_addr,
                      uint16_t coil_base, uint16_t di_base, uint32_t poll_ms)
@@ -13,6 +14,7 @@ void relay8_di8_init(relay8_di8_modbus_t *dev, modbus_rtu_t *mb, uint8_t slave_a
   dev->relays = 0;
   dev->inputs = 0;
   dev->valid = 0;
+  dev->fail_streak = 0u;
 }
 
 void relay8_di8_task(relay8_di8_modbus_t *dev, uint32_t now_ms)
@@ -21,8 +23,6 @@ void relay8_di8_task(relay8_di8_modbus_t *dev, uint32_t now_ms)
 
   if (dev->next_ms != 0 && (int32_t)(now_ms - dev->next_ms) < 0)
     return;
-
-  dev->next_ms = now_ms + dev->poll_ms;
 
   uint8_t bits[8] = {0};
 
@@ -41,6 +41,18 @@ void relay8_di8_task(relay8_di8_modbus_t *dev, uint32_t now_ms)
      * when the first one already failed (e.g. device missing / bus noise). This keeps
      * CPU time available for LwIP/Ethernet processing and prevents TCP stalls.
      */
+    uint8_t s = dev->fail_streak;
+    uint32_t next = dev->poll_ms;
+    if (s < 7u) s++;
+    dev->fail_streak = s;
+    if (s > 0u)
+    {
+      uint8_t sh = s;
+      if (sh > 5u) sh = 5u;
+      next <<= sh;
+      if (next > (uint32_t)APP_MB_OFFLINE_BACKOFF_MAX_MS) next = (uint32_t)APP_MB_OFFLINE_BACKOFF_MAX_MS;
+    }
+    dev->next_ms = now_ms + next;
     dev->valid = 0u;
     return;
   }
@@ -54,7 +66,28 @@ void relay8_di8_task(relay8_di8_modbus_t *dev, uint32_t now_ms)
     dev->inputs = m;
   }
 
-  dev->valid = (uint8_t)((rc2 == 0) ? 1u : 0u);
+  if (rc2 == 0)
+  {
+    dev->valid = 1u;
+    dev->fail_streak = 0u;
+    dev->next_ms = now_ms + dev->poll_ms;
+  }
+  else
+  {
+    uint8_t s = dev->fail_streak;
+    uint32_t next = dev->poll_ms;
+    if (s < 7u) s++;
+    dev->fail_streak = s;
+    if (s > 0u)
+    {
+      uint8_t sh = s;
+      if (sh > 5u) sh = 5u;
+      next <<= sh;
+      if (next > (uint32_t)APP_MB_OFFLINE_BACKOFF_MAX_MS) next = (uint32_t)APP_MB_OFFLINE_BACKOFF_MAX_MS;
+    }
+    dev->next_ms = now_ms + next;
+    dev->valid = 0u;
+  }
 }
 
 int relay8_di8_set_relay(relay8_di8_modbus_t *dev, uint8_t ch_1to8, uint8_t on)

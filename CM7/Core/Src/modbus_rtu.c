@@ -27,6 +27,7 @@ __attribute__((weak)) void modbus_diag_done(int rc, uint16_t got, uint32_t isr)
  * interleaving and memory corruption.
  */
 static volatile uint8_t g_mb_lock = 0;
+static volatile uint8_t g_mb_busy = 0;
 
 static int mb_lock_wait(uint32_t timeout_ms)
 {
@@ -42,6 +43,11 @@ static int mb_lock_wait(uint32_t timeout_ms)
 static void mb_unlock(void)
 {
   __atomic_store_n(&g_mb_lock, 0u, __ATOMIC_RELEASE);
+}
+
+uint8_t modbus_rtu_is_busy(void)
+{
+  return __atomic_load_n(&g_mb_busy, __ATOMIC_ACQUIRE);
 }
 
 static uint16_t mb_crc16(const uint8_t *buf, uint16_t len)
@@ -229,6 +235,7 @@ int modbus_rtu_txrx(modbus_rtu_t *mb,
   rc = mb_lock_wait(lock_timeout_ms);
   if (rc != 0) goto out;
   lock_held = 1u;
+  __atomic_store_n(&g_mb_busy, 1u, __ATOMIC_RELEASE);
 
   /* RTU silent interval before TX (inter-frame gap). */
   if (mb->gap_ms) mb_delay_ms(mb->gap_ms);
@@ -356,7 +363,11 @@ int modbus_rtu_txrx(modbus_rtu_t *mb,
   rc = 0;
 
 out:
-  if (lock_held) mb_unlock();
+  if (lock_held)
+  {
+    __atomic_store_n(&g_mb_busy, 0u, __ATOMIC_RELEASE);
+    mb_unlock();
+  }
   if (tx_started) modbus_diag_done(rc, got, isr_last);
   return rc;
 }
