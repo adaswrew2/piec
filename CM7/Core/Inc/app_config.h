@@ -578,6 +578,9 @@
 #ifndef APP_PUMP_UNLOCK_TEMP10
 #define APP_PUMP_UNLOCK_TEMP10      (350) /* 35.0C */
 #endif
+#ifndef APP_PUMP_UNLOCK_HYST10
+#define APP_PUMP_UNLOCK_HYST10      (20)  /* 2.0C */
+#endif
 
 /* Tunnel sprinkler automatic trigger / rearm behavior. */
 #ifndef APP_TSPR_HYST10_DEFAULT

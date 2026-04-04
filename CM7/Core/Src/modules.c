@@ -2171,6 +2171,32 @@ static uint16_t non_cwu_cyr_pumps_mask(void)
   return m;
 }
 
+static uint16_t pump_unlock_apply_mask(uint16_t desired_mask, uint8_t tb_ok, int16_t tb10)
+{
+  const uint16_t non_cwu_mask = non_cwu_cyr_pumps_mask();
+  int16_t release10 = 0;
+
+  if ((tb_ok == 0u) || (g_pump_unlock_temp10 <= 0) || (non_cwu_mask == 0u))
+    return desired_mask;
+
+  release10 = (int16_t)(g_pump_unlock_temp10 - (int16_t)APP_PUMP_UNLOCK_HYST10);
+  if (release10 < 0)
+    release10 = 0;
+
+  if (tb10 < release10)
+    return (uint16_t)(desired_mask & (uint16_t)~non_cwu_mask);
+
+  if (tb10 < g_pump_unlock_temp10)
+  {
+    const uint16_t actual_non_cwu_on = (uint16_t)(g_mod.rel16 & non_cwu_mask);
+    const uint16_t keep_on = (uint16_t)(desired_mask & actual_non_cwu_on);
+    const uint16_t block_mask = (uint16_t)(non_cwu_mask & (uint16_t)~keep_on);
+    return (uint16_t)(desired_mask & (uint16_t)~block_mask);
+  }
+
+  return desired_mask;
+}
+
 static int16_t cwu_prio_event_temp_or_sentinel(uint8_t ok, int16_t temp10)
 {
   return (ok != 0u) ? temp10 : (int16_t)-32768;
@@ -2396,12 +2422,7 @@ static void cwu_prio_task(uint32_t now_ms)
         desired &= (uint16_t)~b_cwu;
       }
 
-      if ((tb_ok != 0u) &&
-          (g_pump_unlock_temp10 > 0) &&
-          (tb10 < g_pump_unlock_temp10))
-      {
-        desired &= (uint16_t)~non_cwu_cyr_pumps_mask();
-      }
+      desired = pump_unlock_apply_mask(desired, tb_ok, tb10);
 
       const uint16_t diff = (uint16_t)((g_mod.rel16 ^ desired) & mask);
       if (diff != 0u)
@@ -2551,12 +2572,7 @@ static void cwu_prio_task(uint32_t now_ms)
 
   /* Additional unlock threshold:
      if T_piec is below threshold, block non-CWU/non-CYR pumps. */
-  if ((g_mod.temp_valid != 0u) &&
-      (g_pump_unlock_temp10 > 0) &&
-      (tb10 < g_pump_unlock_temp10))
-  {
-    desired &= (uint16_t)~non_cwu_cyr_pumps_mask();
-  }
+  desired = pump_unlock_apply_mask(desired, g_mod.temp_valid, tb10);
 
   /* Use the boiler-vs-CWU hysteresis for the CWU pump itself:
      - start only when boiler >= CWU + DELTA_ON

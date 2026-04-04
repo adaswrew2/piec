@@ -14,6 +14,7 @@ import zipfile
 import base64
 import hashlib
 import hmac
+import secrets
 import html
 from collections import deque
 from typing import Optional, Deque, Dict, Any, List, Tuple, Mapping, Set
@@ -98,6 +99,7 @@ CONTROL_AUDIT_PATH = Path(os.environ.get("CONTROL_AUDIT_PATH", "/opt/sure-ctrl/d
 STATUS_TRANSITIONS_PATH = Path(os.environ.get("STATUS_TRANSITIONS_PATH", "/opt/sure-ctrl/data/status_transition_events.jsonl"))
 STM_EVENTS_PATH = Path(os.environ.get("STM_EVENTS_PATH", "/opt/sure-ctrl/data/stm_events.jsonl"))
 SENSOR_HEALTH_RESET_PATH = Path(os.environ.get("SENSOR_HEALTH_RESET_PATH", "/opt/sure-ctrl/data/sensor_health_reset.json"))
+JSLOG_PATH = Path(os.environ.get("JSLOG_PATH", "/opt/sure-ctrl/data/jslog.jsonl"))
 
 
 _disk_history_lock = threading.Lock()
@@ -1606,7 +1608,34 @@ def api_map():
         "ts": time.time(),
     }
 
-@app.get("/api/ds18/{addr}")
+def _ui_auth_dep(request: Request) -> str:
+    return ui_auth(request)
+
+
+@app.post("/api/jslog")
+def api_jslog(payload: Dict[str, Any], request: Request):
+    data = payload if isinstance(payload, dict) else {}
+    item = {
+        "ts": time.time(),
+        "type": str(data.get("type") or "client").strip()[:32],
+        "msg": str(data.get("msg") or "").strip()[:4000],
+        "src": str(data.get("src") or "").strip()[:512],
+        "line": _cfg_num_int(data.get("line"), 0) or 0,
+        "col": _cfg_num_int(data.get("col"), 0) or 0,
+        "ua": "",
+    }
+    try:
+        item["ua"] = str((data.get("ua") or request.headers.get("user-agent") or ""))[:512]
+    except Exception:
+        item["ua"] = ""
+    try:
+        _append_jsonl(JSLOG_PATH, item)
+    except Exception:
+        pass
+    return {"ok": True, "ts": item["ts"]}
+
+
+@app.get("/api/ds18/{addr}", dependencies=[Depends(_ui_auth_dep)])
 def api_ds18(addr: int):
     resp = stm_netcmd(f"DS18 {addr}")
     s = (resp or "").strip()
@@ -1979,6 +2008,11 @@ UI_PASS = os.getenv("SURE_UI_PASS", "admin")
 UI_SESSION_COOKIE = os.getenv("SURE_UI_SESSION_COOKIE", "sure_ui_session").strip() or "sure_ui_session"
 UI_SESSION_MAX_AGE_S = max(0, int(os.getenv("SURE_UI_SESSION_MAX_AGE_S", "2592000") or "2592000"))
 UI_SESSION_SECRET = os.getenv("SURE_UI_SESSION_SECRET", "").strip()
+UI_SESSION_SECRET_PATH = Path(
+    os.getenv("SURE_UI_SESSION_SECRET_PATH", "/opt/sure-ctrl/data/ui_session_secret.txt")
+).expanduser()
+UI_SESSION_COOKIE_SECURE = os.getenv("SURE_UI_SESSION_COOKIE_SECURE", "auto").strip().lower() or "auto"
+_UI_SESSION_SECRET_CACHE: Optional[bytes] = None
 
 STM_HOST = os.getenv("STM_HOST", "192.168.50.2")
 STM_PORT = int(os.getenv("STM_PORT", "5000"))
@@ -2018,8 +2052,54 @@ _manual_resume_snapshot: Dict[str, Any] = {
 
 # ---------- Basic Auth / Cookie Session (UI) ----------
 def _ui_session_secret_bytes() -> bytes:
-    secret = UI_SESSION_SECRET or f"{UI_USER}:{UI_PASS}:{socket.gethostname()}:sure-ui-session"
-    return secret.encode("utf-8", errors="ignore")
+    global _UI_SESSION_SECRET_CACHE
+    if _UI_SESSION_SECRET_CACHE is not None:
+        return _UI_SESSION_SECRET_CACHE
+
+    secret = str(UI_SESSION_SECRET or "").strip()
+    if not secret:
+        try:
+            secret = str(UI_SESSION_SECRET_PATH.read_text(encoding="utf-8")).strip()
+        except Exception:
+            secret = ""
+        if not secret:
+            secret = secrets.token_urlsafe(48)
+            try:
+                UI_SESSION_SECRET_PATH.parent.mkdir(parents=True, exist_ok=True)
+                tmp = UI_SESSION_SECRET_PATH.with_suffix(UI_SESSION_SECRET_PATH.suffix + ".tmp")
+                tmp.write_text(secret, encoding="utf-8")
+                os.replace(tmp, UI_SESSION_SECRET_PATH)
+            except Exception:
+                pass
+    if not secret:
+        secret = secrets.token_urlsafe(48)
+    _UI_SESSION_SECRET_CACHE = secret.encode("utf-8", errors="ignore")
+    return _UI_SESSION_SECRET_CACHE
+
+
+def _ui_cookie_secure_for_request(request: Optional[Request]) -> bool:
+    mode = str(UI_SESSION_COOKIE_SECURE or "auto").strip().lower()
+    if mode in ("1", "true", "yes", "on", "always", "secure"):
+        return True
+    if mode in ("0", "false", "no", "off", "insecure"):
+        return False
+    try:
+        if request is not None and _ui_is_loopback_request(request):
+            return False
+    except Exception:
+        pass
+    try:
+        proto = str(request.headers.get("x-forwarded-proto") or "").split(",", 1)[0].strip().lower()
+    except Exception:
+        proto = ""
+    if proto == "https":
+        return True
+    try:
+        if str(request.url.scheme or "").strip().lower() == "https":
+            return True
+    except Exception:
+        pass
+    return True
 
 
 def _ui_session_make_value(user: str) -> str:
@@ -2050,7 +2130,7 @@ def _ui_session_parse_value(raw_cookie: Optional[str]) -> Optional[str]:
         return None
 
 
-def _ui_session_attach(response, user: str) -> None:
+def _ui_session_attach(request: Optional[Request], response, user: str) -> None:
     if UI_SESSION_MAX_AGE_S <= 0:
         return
     response.set_cookie(
@@ -2061,14 +2141,14 @@ def _ui_session_attach(response, user: str) -> None:
         path="/",
         httponly=True,
         samesite="lax",
-        secure=False,
+        secure=_ui_cookie_secure_for_request(request),
     )
 
 
 def _ui_auth_maybe_attach_cookie(request: Request, response, user: str) -> None:
     try:
         if bool(getattr(request.state, "ui_auth_issue_cookie", False)):
-            _ui_session_attach(response, user)
+            _ui_session_attach(request, response, user)
     except Exception:
         pass
 
@@ -8864,11 +8944,17 @@ def _pump_desired_and_reason_live(key: str, intent: int, snap: Optional[Dict[str
         snap.get("pump_unlock_temp_c")
         if snap.get("pump_unlock_temp_c") is not None else snap.get("pump_release_delta_c")
     )
+    actual = _v1_to_int(snap.get(f"pump_actual_{key}"))
     if key == "cwu" and (t_cwu is not None):
         if (t_piec is not None) and (t_piec < t_cwu):
             return 0, "blocked_cwu_temp_lt_cwu"
-    if key not in ("cwu", "cyr") and (t_piec is not None) and (unlock is not None) and (unlock > 0) and (t_piec < unlock):
-        return 0, "blocked_unlock_temp"
+    if key not in ("cwu", "cyr") and (t_piec is not None) and (unlock is not None) and (unlock > 0):
+        release = max(0.0, float(unlock) - 2.0)
+        if actual == 1:
+            if t_piec < release:
+                return 0, "blocked_unlock_temp"
+        elif t_piec < unlock:
+            return 0, "blocked_unlock_temp"
 
     return 1, "intent_on_applied"
 
@@ -9157,7 +9243,7 @@ def api_diag_pumps_blackbox(limit: int = 8, include_samples: int = 1, include_pe
         "ts": time.time(),
     }
 
-@app.post("/api/diag/pumps/ui-blink")
+@app.post("/api/diag/pumps/ui-blink", dependencies=[Depends(ui_auth)])
 def api_diag_pumps_ui_blink(payload: Dict[str, Any]):
     global _PUMP_UI_DIAG_SEQ
     p = payload if isinstance(payload, dict) else {}
@@ -9186,7 +9272,7 @@ def api_diag_pumps_ui_blink(payload: Dict[str, Any]):
         _PUMP_UI_DIAG_EVENTS.append(item)
     return {"ok": True, "id": item["id"], "ts": float(now)}
 
-@app.get("/api/diag/pumps/ui-blink")
+@app.get("/api/diag/pumps/ui-blink", dependencies=[Depends(ui_auth)])
 def api_diag_pumps_ui_blink_get(limit: int = 40):
     try:
         lim = int(limit)
@@ -9343,7 +9429,7 @@ def api_control_schedule(payload: Dict[str, Any]):
     return {"ok": True, "schedule_enabled": cfg.get("schedule_enabled"), "schedule_slots": cfg.get("schedule_slots"), "updated_at": SETPOINTS_UPDATED_AT}
 
 
-@app.get("/api/events")
+@app.get("/api/events", dependencies=[Depends(ui_auth)])
 def api_events(limit: int = 200):
     lim = max(1, min(1000, int(limit or 200)))
     raw = _cfg_send(f"GETEV {lim}")
@@ -9351,7 +9437,7 @@ def api_events(limit: int = 200):
     return {"ok": True, "limit": lim, "events": _podajnik_parse_stm_events(raw), "raw": lines, "ts": time.time()}
 
 
-@app.post("/api/notify/whatsapp")
+@app.post("/api/notify/whatsapp", dependencies=[Depends(ui_auth)])
 def api_notify_whatsapp(payload: WhatsAppNotifyIn):
     provider = str(payload.provider or WA_PROVIDER or "callmebot").strip().lower()
     if provider not in ("callmebot", "meta"):
@@ -9461,7 +9547,7 @@ async def ui_login_submit(request: Request):
     next_path = _ui_sanitize_next((form.get("next") or ["/ui"])[0])
     if username == UI_USER and password == UI_PASS:
         resp = RedirectResponse(url=next_path, status_code=303)
-        _ui_session_attach(resp, username)
+        _ui_session_attach(request, resp, username)
         return resp
     resp = HTMLResponse(
         _ui_login_page_html(next_path, "Nieprawidłowy użytkownik lub hasło."),
