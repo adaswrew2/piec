@@ -2228,7 +2228,7 @@ def _ui_is_local_kiosk_route(request: Request) -> bool:
         path = str(request.url.path or "").strip().lower()
     except Exception:
         path = ""
-    return path in ("/ui/monitor", "/ui/control")
+    return path in ("/ui", "/ui/monitor", "/ui/control")
 
 
 def _ui_login_page_html(next_path: str, error_text: str = "") -> str:
