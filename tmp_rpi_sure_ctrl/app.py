@@ -30,6 +30,10 @@ app = FastAPI(title="SURE Control", version="0.3.0")
 import os, socket, re
 from fastapi import HTTPException
 
+
+def _ui_auth_dep(request: Request) -> str:
+    return ui_auth(request)
+
 # =========================
 # HISTORY (SSD, 1 dzień = 1 plik, limit 100GB)
 # =========================
@@ -1133,7 +1137,7 @@ def _send_rl_now(addr: int, ch: int, state: str) -> Dict[str, Any]:
         detail = f"{detail}; {last_err}"
     raise HTTPException(status_code=409, detail=detail)
 
-@app.post("/api/rl/{addr}/{ch}/{state}", dependencies=[Depends(ui_auth)])
+@app.post("/api/rl/{addr}/{ch}/{state}", dependencies=[Depends(_ui_auth_dep)])
 def api_rl(addr: int, ch: int, state: str, manual: int = 0):
     st_norm = str(state or "").strip().upper()
     wants_on = st_norm in ("1", "ON", "TRUE")
@@ -1278,7 +1282,7 @@ def _build_export_zip(days: int) -> Tuple[str, str]:
     filename = f"sure_export_{days_i}d_{datetime.utcfromtimestamp(now).strftime('%Y%m%d_%H%M%S')}.zip"
     return tmp_path, filename
 
-@app.post("/api/vfd/hz/{hz}", dependencies=[Depends(ui_auth)])
+@app.post("/api/vfd/hz/{hz}", dependencies=[Depends(_ui_auth_dep)])
 def api_vfd_hz(hz: float):
     try:
         hz_val = float(hz)
@@ -1543,7 +1547,7 @@ def api_vfd_hz(hz: float):
         out["warn"] = "; ".join(str(w) for w in warn_parts if str(w).strip())[:600]
     return out
 
-@app.post("/api/bind/{target}/{addr}/{ch}", dependencies=[Depends(ui_auth)])
+@app.post("/api/bind/{target}/{addr}/{ch}", dependencies=[Depends(_ui_auth_dep)])
 def api_bind(target: str, addr: int, ch: int):
     t = target.strip().upper()
     if t not in ("TEMP", "R1", "R2"):
@@ -1607,10 +1611,6 @@ def api_map():
         "map": mapping,
         "ts": time.time(),
     }
-
-def _ui_auth_dep(request: Request) -> str:
-    return ui_auth(request)
-
 
 @app.post("/api/jslog")
 def api_jslog(payload: Dict[str, Any], request: Request):
@@ -1957,17 +1957,17 @@ def _boiler_manual_exit_sequence() -> Dict[str, Any]:
     return out
 
 
-@app.post("/api/boiler/start", dependencies=[Depends(ui_auth)])
+@app.post("/api/boiler/start", dependencies=[Depends(_ui_auth_dep)])
 def api_boiler_start():
     return _boiler_start_sequence()
 
 
-@app.post("/api/boiler/stop", dependencies=[Depends(ui_auth)])
+@app.post("/api/boiler/stop", dependencies=[Depends(_ui_auth_dep)])
 def api_boiler_stop():
     return _boiler_stop_sequence()
 
 
-@app.post("/api/boiler/alarm_reset", dependencies=[Depends(ui_auth)])
+@app.post("/api/boiler/alarm_reset", dependencies=[Depends(_ui_auth_dep)])
 def api_boiler_alarm_reset():
     out = _boiler_alarm_reset_sequence()
     out["action"] = "alarm_reset"
@@ -1975,7 +1975,7 @@ def api_boiler_alarm_reset():
     return out
 
 
-@app.post("/api/boiler/toggle", dependencies=[Depends(ui_auth)])
+@app.post("/api/boiler/toggle", dependencies=[Depends(_ui_auth_dep)])
 def api_boiler_toggle():
     # Prefer a fresh read from STM; fall back to cached /api/status model
     st_dict = _boiler_read_status()
