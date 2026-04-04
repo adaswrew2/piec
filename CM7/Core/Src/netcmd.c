@@ -1729,10 +1729,9 @@ static void netcmd_send_events(netcmd_conn_t *c, uint8_t feeder_only, uint16_t r
   }
   else
   {
-    const uint16_t start = modules_events_count() > n ? (uint16_t)(modules_events_count() - n) : 0u;
     for (uint16_t i = 0u; i < n; i++)
     {
-      const modules_event_t *e = &g_ev_snap[start + i];
+      const modules_event_t *e = &g_ev_snap[i];
       append_line(out, cap, &off, "EV%u=%lu,%s,%d,%d\n",
                   (unsigned)i,
                   (unsigned long)e->ts_ms,
