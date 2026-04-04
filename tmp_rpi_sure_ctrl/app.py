@@ -2312,10 +2312,10 @@ def _ui_login_page_html(next_path: str, error_text: str = "") -> str:
 
 def _ui_page_auth_or_redirect(request: Request) -> Tuple[Optional[str], Optional[str], Optional[RedirectResponse]]:
     if _ui_is_local_kiosk_route(request) and _ui_is_loopback_request(request):
-        request.state.ui_auth_user = "kiosk-local"
+        request.state.ui_auth_user = UI_USER
         request.state.ui_auth_source = "kiosk-local"
         request.state.ui_auth_issue_cookie = True
-        return "kiosk-local", "kiosk-local", None
+        return UI_USER, "kiosk-local", None
     user, source = _ui_auth_from_request(request)
     if user:
         return user, source, None
