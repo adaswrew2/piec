@@ -20,6 +20,7 @@ typedef struct {
   uint8_t inputs; /* bit0=DI1 ... bit7=DI8 */
 
   uint8_t valid;
+  uint8_t fail_streak;
 } relay8_di8_modbus_t;
 
 void relay8_di8_init(relay8_di8_modbus_t *dev, modbus_rtu_t *mb, uint8_t slave_addr,

@@ -41,6 +41,9 @@ int  modbus_rtu_read_input_buf(modbus_rtu_t *mb, uint8_t addr, uint16_t start_re
 
 int  modbus_rtu_write_single_reg_u16(modbus_rtu_t *mb, uint8_t addr, uint16_t reg, uint16_t val);
 
+/* 1 while a Modbus RTU transaction is in progress (lock held + TX/RX active). */
+uint8_t modbus_rtu_is_busy(void);
+
 #ifdef __cplusplus
 }
 #endif

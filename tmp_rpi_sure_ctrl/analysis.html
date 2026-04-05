@@ -1,0 +1,1284 @@
+﻿<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SURE Control - Analiza historii</title>
+  <style>
+    :root{--bg:#06101f;--card:rgba(12,24,48,.92);--line:rgba(129,160,255,.18);--lineStrong:rgba(96,165,250,.36);--text:#e6eefc;--muted:#9cb0d4;--blue:#60a5fa;--amber:#f59e0b;--red:#ef4444;--purple:#a78bfa;--shadow:0 24px 60px rgba(0,0,0,.34);--radius:22px;--mono:ui-monospace,SFMono-Regular,Consolas,monospace}
+    *{box-sizing:border-box} html,body{margin:0;min-height:100%}
+    body{font-family:"Segoe UI",Tahoma,Geneva,Verdana,sans-serif;color:var(--text);background:radial-gradient(circle at 10% 12%, rgba(96,165,250,.18), transparent 28%),radial-gradient(circle at 88% 10%, rgba(167,139,250,.14), transparent 26%),linear-gradient(180deg, #081224 0%, #040b18 100%)}
+    .page{max-width:1500px;margin:0 auto;padding:22px;display:grid;gap:18px}
+    .card{border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(180deg, rgba(17,30,60,.94), rgba(8,18,38,.88));box-shadow:var(--shadow);overflow:hidden}
+    .hero,.section{padding:18px 20px 20px;display:grid;gap:16px}
+    .heroTop,.sectionHead{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+    .brand{display:flex;align-items:flex-start;gap:14px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg, rgba(96,165,250,.98), rgba(167,139,250,.86));box-shadow:0 14px 26px rgba(96,165,250,.18);flex:0 0 auto}
+    h1{margin:0;font-size:29px;line-height:1.05}.hero p,.sectionHead p{margin:4px 0 0 0;color:var(--muted);font-size:14px;line-height:1.45;max-width:860px}.sectionHead h2{margin:0 0 6px 0;font-size:20px}
+    .actions,.toolbar,.seg,.chips{display:flex;gap:10px;flex-wrap:wrap}.seg{gap:8px}.chips{gap:8px}
+    .btn,.chip{border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));color:var(--text);padding:10px 14px;font-size:13px;min-height:42px;text-decoration:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+    .chip{min-height:0;border-radius:999px;padding:7px 10px;font-size:12px;color:var(--muted);background:rgba(255,255,255,.03)} .chip input{margin:0}
+    .btn:hover,.chip:hover{border-color:var(--lineStrong)} .btn.primary,.btn.isOn,.chip.isOn{border-color:rgba(96,165,250,.44);background:linear-gradient(180deg, rgba(96,165,250,.24), rgba(96,165,250,.10));color:var(--text)}
+    .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.stat{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.03);padding:14px;display:grid;gap:8px}.statLabel{font-size:12px;color:var(--muted)}.statValue{font-size:22px;font-weight:700}
+    .layout{display:grid;grid-template-columns:1.75fr .95fr;gap:18px}.groupGrid{display:grid;gap:14px}.group{border:1px solid var(--line);border-radius:18px;background:rgba(255,255,255,.02);padding:14px;display:grid;gap:12px}.groupTitle{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.groupTitle strong{font-size:15px}
+    .miniBox{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);padding:8px 10px;font-size:12px;color:var(--muted)}
+    .chartWrap{position:relative;height:520px;border:1px solid var(--line);border-radius:18px;background:radial-gradient(circle at 25% 100%, rgba(6,182,212,.06), transparent 32%),linear-gradient(180deg, rgba(8,18,38,.54), rgba(6,12,28,.84));overflow:hidden}
+    canvas{width:100%;height:100%;display:block;touch-action:none}.tooltip{position:absolute;pointer-events:none;display:none;min-width:220px;max-width:360px;padding:10px 12px;border:1px solid rgba(148,163,184,.28);border-radius:14px;background:rgba(4,10,24,.94);box-shadow:0 16px 40px rgba(0,0,0,.42);color:var(--text);font-size:12px;line-height:1.45;z-index:4}
+    .measureBox{margin-top:12px;display:grid;gap:10px}
+    .measureMeta{display:flex;gap:8px;flex-wrap:wrap}
+    .measureTag{display:inline-flex;align-items:center;gap:8px;padding:8px 10px;border-radius:999px;border:1px solid rgba(148,163,184,.26);background:rgba(255,255,255,.03);font-size:12px;color:var(--text)}
+    .measureSeries{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:8px}
+    .measureRow{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);padding:10px 12px;display:grid;gap:4px}
+    .measureRow strong{font-size:13px}
+    .measureVals{font-size:12px;color:var(--muted)}
+    .measureDelta{font-size:13px;font-weight:700}
+    .measureDelta.up{color:rgba(74,222,128,.96)}
+    .measureDelta.down{color:rgba(248,113,113,.96)}
+    .measureDelta.flat{color:rgba(229,231,235,.88)}
+    .measureHelp{font-size:12px;color:var(--muted);line-height:1.45}
+    .note,.muted{font-size:12px;color:var(--muted)} .mono{font-family:var(--mono)}
+    .tables{display:grid;grid-template-columns:1.1fr 1.1fr .95fr;gap:18px}.tableWrap{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:rgba(255,255,255,.02)}.tableHead{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:14px 16px;border-bottom:1px solid rgba(129,160,255,.12)}.tableHead strong{font-size:15px}.tableBody{max-height:420px;overflow:auto}
+    table{width:100%;border-collapse:collapse;font-size:12px} th,td{padding:10px 12px;border-bottom:1px solid rgba(129,160,255,.10);text-align:left;vertical-align:top} th{position:sticky;top:0;background:rgba(8,18,38,.92);z-index:1;color:var(--muted);font-weight:600}.empty{padding:24px;text-align:center;color:var(--muted)}
+    @media (max-width:1220px){.layout,.tables{grid-template-columns:1fr}} @media (max-width:920px){.stats{grid-template-columns:1fr 1fr}.chartWrap{height:440px}} @media (max-width:640px){.page{padding:14px}.hero,.section{padding:16px}.stats{grid-template-columns:1fr}.chartWrap{height:380px}}
+  </style>
+</head>
+<body>
+  <div class="page">
+    <section class="card hero">
+      <div class="heroTop">
+        <div class="brand"><div class="logo"></div><div><h1>Analiza historii</h1><p>Osobny ekran do dokładnej analizy temperatur, cykli podajnika i zmian nastaw. Możesz włączać tylko te informacje, które chcesz zobaczyć.</p></div></div>
+        <div class="actions"><a class="btn" href="/ui">Panel</a><a class="btn" href="/ui/export">Eksport</a><button class="btn primary" id="refreshBtn" type="button">Odśwież</button></div>
+      </div>
+      <div class="stats"><div class="stat"><div class="statLabel">Zakres</div><div class="statValue" id="statRange">24h</div></div><div class="stat"><div class="statLabel">Próbki historii</div><div class="statValue" id="statPoints">-</div></div><div class="stat"><div class="statLabel">Cykle podajnika</div><div class="statValue" id="statIntervals">-</div></div><div class="stat"><div class="statLabel">Cykle pomp</div><div class="statValue" id="statPumpIntervals">-</div></div><div class="stat"><div class="statLabel">Zmiany nastaw</div><div class="statValue" id="statAudit">-</div></div><div class="stat"><div class="statLabel">Zmiany statusu</div><div class="statValue" id="statStatusEvents">-</div></div></div>
+    </section>
+
+    <div class="layout">
+      <section class="card section">
+        <div class="sectionHead"><div><h2>Oś czasu</h2><p>Temperatury są rysowane jako linie. Podajnik i pompy obiegowe są pokazane jako pasy pracy przy dole wykresu, a zmiany nastaw i `SP_TARGET` jako pionowe markery.</p></div><div class="toolbar"><div class="seg" id="rangeSeg"><button class="btn" data-hours="1" type="button">1h</button><button class="btn" data-hours="6" type="button">6h</button><button class="btn isOn" data-hours="24" type="button">24h</button></div><label class="miniBox" for="dayPicker" style="display:flex;align-items:center;gap:8px"><span>Dzień</span><input id="dayPicker" type="date" style="background:transparent;border:none;color:inherit;font:inherit;outline:none" /></label><button class="btn" id="todayBtn" type="button">Dzisiaj</button><button class="btn" id="resetZoomBtn" type="button">Reset zoom</button><button class="btn" id="resetMeasureBtn" type="button">Reset A/B</button><div class="miniBox" id="statusLine">Ładowanie danych...</div></div></div>
+        <div class="chartWrap"><canvas id="timelineChart"></canvas><div class="tooltip" id="chartTip"></div></div>
+        <div class="miniBox measureBox" id="measureInfo">Kliknij wykres, aby ustawić punkt A. Drugie kliknięcie ustawia punkt B i pokazuje czas oraz zmianę zaznaczonych temperatur.</div>
+        <div class="note" id="chartNote">Na wykresie możesz porównać temperatury z czasem pracy podajnika, pomp obiegowych i zmianami nastaw. Kółko myszy lub pinch przybliża, przeciągnięcie przesuwa widok, reset wraca do pełnego zakresu.</div>
+      </section>
+
+      <section class="card section">
+        <div class="sectionHead"><div><h2>Widoczne dane</h2><p>Wybierz, które temperatury i nakładki mają być aktywne na wykresie.</p></div></div>
+        <div class="groupGrid">
+          <div class="group"><div class="groupTitle"><strong>Temperatury</strong><span class="muted">serie na wykresie</span></div><div class="chips" id="seriesChips"></div></div>
+          <div class="group"><div class="groupTitle"><strong>Nakładki</strong><span class="muted">pomocnicze informacje</span></div><div class="chips" id="overlayChips"></div></div>
+          <div class="group"><div class="groupTitle"><strong>Podsumowanie</strong><span class="muted">szybki podgląd zaznaczonego zakresu</span></div><div class="chips"><div class="chip isOn" style="cursor:default">historia: <span id="metaHistory">-</span></div><div class="chip isOn" style="cursor:default">stride: <span id="metaStride">-</span></div><div class="chip isOn" style="cursor:default">czas próbki: <span id="metaSample">-</span></div><div class="chip isOn" style="cursor:default">czas pracy podajnika: <span id="metaFeederOn">-</span></div><div class="chip isOn" style="cursor:default">czas pracy pomp: <span id="metaPumpOn">-</span></div></div></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="tables">
+      <section class="card section" style="padding:0"><div class="tableWrap" style="border:none;background:transparent"><div class="tableHead"><strong>Pompy teraz</strong><span class="muted">bieżący stan live ze sterownika STM</span></div><div class="tableBody"><table><thead><tr><th>Pompa</th><th>Żądanie</th><th>Stan</th><th>Powód</th><th>Relay</th></tr></thead><tbody id="pumpLiveBody"></tbody></table></div></div></section>
+      <section class="card section" style="padding:0"><div class="tableWrap" style="border:none;background:transparent"><div class="tableHead"><strong>Cykle podajnika</strong><span class="muted">start, koniec, czas trwania, przerwa, typ i temperatura</span></div><div class="tableBody"><table><thead><tr><th>Start</th><th>Koniec</th><th>Czas</th><th>Przerwa od poprzedniego OFF</th><th>T on/off</th><th>Typ</th><th>Tryb / stan</th></tr></thead><tbody id="intervalsBody"></tbody></table></div></div></section>
+      <section class="card section" style="padding:0"><div class="tableWrap" style="border:none;background:transparent"><div class="tableHead"><strong>Cykle pomp obiegowych</strong><span class="muted">pompa, start, koniec, czas trwania, przerwa i powód</span></div><div class="tableBody"><table><thead><tr><th>Pompa</th><th>Start</th><th>Koniec</th><th>Czas</th><th>Przerwa od poprzedniego OFF</th><th>Powód ON/OFF</th></tr></thead><tbody id="pumpIntervalsBody"></tbody></table></div></div></section>
+      <section class="card section" style="padding:0"><div class="tableWrap" style="border:none;background:transparent"><div class="tableHead"><strong>Okna płomienia</strong><span class="muted">dokładne chwile wykrycia płomienia i jego zaniku</span></div><div class="tableBody"><table><thead><tr><th>Start</th><th>Koniec</th><th>Czas</th><th>Przerwa od poprzedniego braku</th><th>Źródło / stan</th></tr></thead><tbody id="flameIntervalsBody"></tbody></table></div></div></section>
+      <section class="card section" style="padding:0"><div class="tableWrap" style="border:none;background:transparent"><div class="tableHead"><strong>Zmiany SP_TARGET</strong><span class="muted">osobne eventy zmiany temperatury zadanej</span></div><div class="tableBody"><table><thead><tr><th>Czas</th><th>Zmiana</th><th>Źródło</th><th>Kontekst</th></tr></thead><tbody id="targetEventsBody"></tbody></table></div></div></section>
+      <section class="card section" style="padding:0"><div class="tableWrap" style="border:none;background:transparent"><div class="tableHead"><strong>Zmiany nastaw</strong><span class="muted">ostatnie wpisy z auditu w wybranym zakresie</span></div><div class="tableBody"><table><thead><tr><th>Czas</th><th>Źródło</th><th>Pole</th><th>Zmiana</th></tr></thead><tbody id="auditBody"></tbody></table></div></div></section>
+      <section class="card section" style="padding:0"><div class="tableWrap" style="border:none;background:transparent"><div class="tableHead"><strong>Zmiany statusu</strong><span class="muted">kiedy status pieca się zmienił i kto to wywołał</span></div><div class="tableBody"><table><thead><tr><th>Czas</th><th>Zmiana</th><th>Kto</th><th>Źródło</th><th>Szczegóły</th></tr></thead><tbody id="statusEventsBody"></tbody></table></div></div></section>
+    </div>
+  </div>
+
+  <script>
+    const SERIES=[
+        {key:'temp_c',label:'Piec',color:'rgba(167,139,250,0.98)',axis:'main',checked:true},
+        {key:'cwu_c',label:'CWU',color:'rgba(236,72,153,0.95)',axis:'main',checked:false},
+        {key:'zcwu_c',label:'Z CWU',color:'rgba(249,115,22,0.95)',axis:'main',checked:false},
+        {key:'co_dom_c',label:'Dom CO',color:'rgba(79,70,229,0.95)',axis:'main',checked:false},
+      {key:'bufor_c',label:'Bufor',color:'rgba(234,179,8,0.96)',axis:'main',checked:false},
+      {key:'tunel_tyl_c',label:'Tunel tył',color:'rgba(45,212,191,0.95)',axis:'main',checked:false},
+      {key:'tunel_srodek_c',label:'Tunel środek',color:'rgba(34,197,94,0.98)',axis:'main',checked:true},
+      {key:'tunel_przod_c',label:'Tunel przód',color:'rgba(37,99,235,0.98)',axis:'main',checked:false},
+        {key:'zew_temp_c',label:'Zewnątrz',color:'rgba(125,211,252,0.96)',axis:'main',checked:false},
+        {key:'zew_rh_pct',label:'Wilg. zew.',color:'rgba(34,211,238,0.88)',axis:'fan',checked:false,unit:'%'},
+        {key:'fan',label:'Wentylator %',color:'rgba(250,204,21,0.98)',axis:'fan',checked:true,unit:'%'},
+        {key:'flame_sensor_pct',label:'Płomień',color:'rgba(255,196,74,1)',axis:'fan',checked:true,unit:'%',kind:'binary',dash:[8,3]},
+        {key:'spaliny_c',label:'Spaliny',color:'rgba(239,68,68,0.98)',axis:'spaliny',checked:true},
+        {key:'vfd_freq_hz',label:'Falownik Hz',color:'rgba(34,211,238,0.98)',axis:'fan',checked:true,unit:'Hz',dash:[7,4]},
+        {key:'p_cwu_c',label:'P CWU',color:'rgba(217,70,239,0.92)',axis:'main',checked:false},
+        {key:'p_cyrkulacja_c',label:'P Cyrkulacja',color:'rgba(20,184,166,0.92)',axis:'main',checked:false},
+      {key:'p_dom_c',label:'P Dom',color:'rgba(56,189,248,0.92)',axis:'main',checked:false},
+      {key:'z_warsztat_c',label:'Z Warsztat',color:'rgba(132,204,22,0.92)',axis:'main',checked:false},
+      {key:'p_psiarnia_c',label:'P Psiarnia',color:'rgba(168,85,247,0.92)',axis:'main',checked:false}
+    ];
+    const OVERLAYS=[
+      {key:'sp_target',label:'Linia celu',checked:true},
+      {key:'sp_max',label:'Linia max',checked:true},
+      {key:'feeder_band',label:'Pasy pracy podajnika',checked:true},
+      {key:'feeder_markers',label:'Markery start/stop podajnika',checked:true},
+      {key:'pump_bands',label:'Pasy pracy pomp obiegowych',checked:true},
+      {key:'pump_markers',label:'Markery start/stop pomp',checked:false},
+      {key:'target_markers',label:'Markery zmian SP_TARGET',checked:true},
+      {key:'audit_markers',label:'Markery zmian nastaw',checked:true}
+    ];
+    const PUMP_META={
+      cwu:{label:'CWU',color:'rgba(74,222,128,.92)'},
+      cyr:{label:'Cyrkulacja',color:'rgba(34,211,238,.92)'},
+      dom_co:{label:'Dom CO',color:'rgba(167,139,250,.92)'},
+      dom_podl:{label:'Dom podłogówka',color:'rgba(96,165,250,.92)'},
+      warsztat_co:{label:'Warsztat CO',color:'rgba(52,211,153,.92)'},
+      warsztat_htr:{label:'Warsztat nagrzewnica 1',color:'rgba(34,197,94,.92)'},
+      warsztat_htr2:{label:'Warsztat nagrzewnica 2',color:'rgba(16,185,129,.92)'},
+      zraszacz_tunelu:{label:'Zraszacz tunelu',color:'rgba(250,204,21,.92)'},
+      psiarnia_co:{label:'Psiarnia CO',color:'rgba(244,114,182,.92)'},
+      psiarnia_podl:{label:'Psiarnia podłogówka',color:'rgba(245,158,11,.92)'}
+    };
+    const AUTO_REFRESH_MS = 30000;
+    const STORAGE_KEY_SERIES = 'analysis.seriesEnabled.v1';
+    const STORAGE_KEY_SERIES_FAN_MIGRATION = 'analysis.seriesFanVisible.v1';
+    const STORAGE_KEY_OVERLAYS = 'analysis.overlayEnabled.v1';
+    const STORAGE_KEY_OVERLAYS_FEEDER_MIGRATION = 'analysis.overlayFeederVisible.v1';
+    const ANALYSIS_VALUE_RANGES = {
+      temp_c: { min: -20, max: 120 },
+      cwu_c: { min: -30, max: 120 },
+      zcwu_c: { min: -30, max: 120 },
+      co_dom_c: { min: -30, max: 120 },
+      bufor_c: { min: -30, max: 120 },
+      tunel_tyl_c: { min: -50, max: 300 },
+      tunel_srodek_c: { min: -50, max: 300 },
+        tunel_przod_c: { min: -50, max: 300 },
+        zew_temp_c: { min: -60, max: 80 },
+        zew_rh_pct: { min: 0, max: 100 },
+        fan: { min: 0, max: 100 },
+        flame_sensor_pct: { min: 0, max: 100 },
+        spaliny_c: { min: -50, max: 500 },
+        vfd_freq_hz: { min: 0, max: 100 },
+        p_cwu_c: { min: -30, max: 120 },
+        p_cyrkulacja_c: { min: -30, max: 120 },
+      p_dom_c: { min: -30, max: 120 },
+      z_warsztat_c: { min: -30, max: 120 },
+      p_psiarnia_c: { min: -30, max: 120 },
+      sp_target_c: { min: 0, max: 120 },
+      sp_max_c: { min: 0, max: 120 }
+    };
+    const ANALYSIS_SPIKE_LIMITS = {
+      temp_c: 1.0,
+      cwu_c: 1.5,
+      zcwu_c: 1.5,
+      co_dom_c: 1.5,
+      bufor_c: 1.0,
+      tunel_tyl_c: 3.0,
+      tunel_srodek_c: 3.0,
+        tunel_przod_c: 3.0,
+        zew_temp_c: 1.0,
+        zew_rh_pct: 30.0,
+        fan: 100.0,
+        flame_sensor_pct: 100.0,
+        spaliny_c: 30.0,
+        p_cwu_c: 1.5,
+        p_cyrkulacja_c: 1.5,
+        p_dom_c: 1.5,
+      z_warsztat_c: 1.5,
+      p_psiarnia_c: 1.5,
+      vfd_freq_hz: 20.0
+    };
+    const ANALYSIS_FILTER_RESET_GAP_S = 180;
+    function defaultSeriesState(){ return Object.fromEntries(SERIES.map(s=>[s.key,!!s.checked])); }
+    function defaultOverlayState(){ return Object.fromEntries(OVERLAYS.map(s=>[s.key,!!s.checked])); }
+    function loadToggleState(storageKey, defs){
+      const out = Object.assign({}, defs || {});
+      try{
+        const raw = localStorage.getItem(storageKey);
+        if(!raw) return out;
+        const parsed = JSON.parse(raw);
+        if(!parsed || typeof parsed !== 'object') return out;
+        Object.keys(out).forEach((k)=>{ if(typeof parsed[k] === 'boolean') out[k] = parsed[k]; });
+        if(
+          storageKey === STORAGE_KEY_SERIES &&
+          Object.prototype.hasOwnProperty.call(out, 'vfd_freq_hz')
+        ){
+          const fanMigrationDone = localStorage.getItem(STORAGE_KEY_SERIES_FAN_MIGRATION) === '1';
+          if(!fanMigrationDone){
+            out.vfd_freq_hz = true;
+            localStorage.setItem(STORAGE_KEY_SERIES_FAN_MIGRATION, '1');
+          } else if(typeof parsed.vfd_freq_hz !== 'boolean' && parsed.fan === true){
+            out.vfd_freq_hz = true;
+          }
+        }
+        if(
+          storageKey === STORAGE_KEY_OVERLAYS &&
+          Object.prototype.hasOwnProperty.call(out, 'feeder_band') &&
+          Object.prototype.hasOwnProperty.call(out, 'feeder_markers')
+        ){
+          const feederMigrationDone = localStorage.getItem(STORAGE_KEY_OVERLAYS_FEEDER_MIGRATION) === '1';
+          if(!feederMigrationDone){
+            out.feeder_band = true;
+            out.feeder_markers = true;
+            localStorage.setItem(STORAGE_KEY_OVERLAYS_FEEDER_MIGRATION, '1');
+          }
+        }
+      }catch(_e){}
+      return out;
+    }
+    function saveToggleState(storageKey, value){
+      try{ localStorage.setItem(storageKey, JSON.stringify(value || {})); }catch(_e){}
+    }
+    const state={hours:24,selectedDay:null,seriesEnabled:loadToggleState(STORAGE_KEY_SERIES, defaultSeriesState()),overlayEnabled:loadToggleState(STORAGE_KEY_OVERLAYS, defaultOverlayState()),points:[],intervals:[],pumpIntervals:[],flameIntervals:[],audit:[],targetEvents:[],statusEvents:[],hoverIdx:-1,dpr:window.devicePixelRatio||1,fullStartTs:null,fullEndTs:null,viewStartTs:null,viewEndTs:null,visiblePoints:[],visibleIntervals:[],visiblePumpIntervals:[],visibleFlameIntervals:[],visibleAudit:[],visibleTargetEvents:[],visibleStatusEvents:[],drag:null,pinch:null,meta:null,refreshTimer:null,loadSeq:0,appliedLoadSeq:0,measure:{aTs:null,bTs:null},suppressClick:false};
+    const canvas=document.getElementById('timelineChart'); const tip=document.getElementById('chartTip'); let chartGeom=null;
+    function esc(v){return String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
+    function fmtTs(ts){const ms=Number(ts||0)*1000; if(!Number.isFinite(ms)||ms<=0) return '-'; try{return new Date(ms).toLocaleString('pl-PL')}catch(_e){return new Date(ms).toString()}}
+    function num(v){if(v===null||v===undefined||v==='') return null; const n=Number(v); return Number.isFinite(n)?n:null}
+    function _analysisIsValuePlausible(key, value){
+      const n = Number(value);
+      if(!Number.isFinite(n)) return false;
+      const lim = ANALYSIS_VALUE_RANGES[key];
+      if(!lim) return true;
+      return n >= lim.min && n <= lim.max;
+    }
+    function sanitizeAnalysisPoints(points){
+      if(!Array.isArray(points)) return [];
+      const keys = [...SERIES.map(s=>String(s.key||'')), 'sp_target_c', 'sp_max_c']
+        .filter((v, i, arr)=>!!v && arr.indexOf(v)===i);
+      const lastSeen = Object.create(null);
+      const out = [];
+      for(const src of points){
+        if(!src || typeof src !== 'object') continue;
+        const p = { ...src };
+        const ts = Number(p.ts);
+        for(const key of keys){
+          const raw = num(p[key]);
+          if(raw === null){
+            p[key] = null;
+            continue;
+          }
+          if(!_analysisIsValuePlausible(key, raw)){
+            p[key] = null;
+            continue;
+          }
+          const prev = lastSeen[key];
+          if(prev && Number.isFinite(ts) && Number.isFinite(prev.ts) && ts > prev.ts){
+            const dt = ts - prev.ts;
+            if(dt <= ANALYSIS_FILTER_RESET_GAP_S){
+              const limit = Number(ANALYSIS_SPIKE_LIMITS[key]);
+              if(Number.isFinite(limit) && Math.abs(raw - prev.v) > (limit * dt * 4.0)){
+                p[key] = null;
+                continue;
+              }
+            }
+          }
+          if(Number.isFinite(ts)) lastSeen[key] = { ts, v: raw };
+        }
+        out.push(p);
+      }
+      bridgeShortNullSeriesGaps(out, 'vfd_freq_hz', 240, 20);
+      return holdTrailingNullSeriesGap(out, 'vfd_freq_hz', 'fan', 45);
+    }
+    function bridgeShortNullSeriesGaps(points, key, maxGapS, maxDelta){
+      if(!Array.isArray(points) || points.length < 3) return Array.isArray(points) ? points : [];
+      let i = 0;
+      while(i < points.length){
+        if(num(points[i]?.[key]) !== null){
+          i++;
+          continue;
+        }
+        const start = i;
+        while(i < points.length && num(points[i]?.[key]) === null) i++;
+        const prev = points[start - 1];
+        const next = points[i];
+        const prevV = num(prev?.[key]);
+        const nextV = num(next?.[key]);
+        const prevTs = num(prev?.ts);
+        const nextTs = num(next?.ts);
+        if(prevV === null || nextV === null || prevTs === null || nextTs === null) continue;
+        const gapS = nextTs - prevTs;
+        if(!Number.isFinite(gapS) || gapS <= 0 || gapS > maxGapS) continue;
+        if(Math.abs(nextV - prevV) > maxDelta) continue;
+        for(let j = start; j < i; j++){
+          const ts = num(points[j]?.ts);
+          if(ts === null){
+            points[j][key] = prevV;
+            continue;
+          }
+          const ratio = (ts - prevTs) / gapS;
+          const v = prevV + ((nextV - prevV) * ratio);
+          points[j][key] = Number(v.toFixed(2));
+        }
+      }
+      return points;
+    }
+    function holdTrailingNullSeriesGap(points, key, guardKey, maxGapS){
+      if(!Array.isArray(points) || points.length < 2) return Array.isArray(points) ? points : [];
+      let lastValueIdx = -1;
+      for(let i = points.length - 1; i >= 0; i--){
+        if(num(points[i]?.[key]) !== null){
+          lastValueIdx = i;
+          break;
+        }
+      }
+      if(lastValueIdx < 0 || lastValueIdx >= (points.length - 1)) return points;
+      const lastValue = num(points[lastValueIdx]?.[key]);
+      const lastTs = num(points[lastValueIdx]?.ts);
+      const endTs = num(points[points.length - 1]?.ts);
+      if(lastValue === null || lastTs === null || endTs === null) return points;
+      const gapS = endTs - lastTs;
+      if(!Number.isFinite(gapS) || gapS <= 0 || gapS > maxGapS) return points;
+      for(let i = lastValueIdx + 1; i < points.length; i++){
+        if(num(points[i]?.[key]) !== null) return points;
+        const guardValue = num(points[i]?.[guardKey]);
+        if(guardValue === null || guardValue <= 0) return points;
+      }
+      for(let i = lastValueIdx + 1; i < points.length; i++){
+        points[i][key] = lastValue;
+      }
+      return points;
+    }
+    function fmtSeriesValue(series, v){
+      const n = num(v);
+      if(n===null) return '-';
+      if(series && series.kind === 'binary') return n >= 50 ? 'WYKRYTY' : 'BRAK';
+      if(series && series.unit === '%') return `${n.toFixed(0)}%`;
+      if(series && series.unit) return `${n.toFixed(1)} ${series.unit}`;
+      return `${n.toFixed(1)}°C`;
+    }
+    function localDateInputValue(d){const dt=d instanceof Date?d:new Date(d); const y=dt.getFullYear(); const m=String(dt.getMonth()+1).padStart(2,'0'); const day=String(dt.getDate()).padStart(2,'0'); return `${y}-${m}-${day}`}
+    function parseSelectedDayRange(dayStr){
+      if(!dayStr || !/^\d{4}-\d{2}-\d{2}$/.test(dayStr)) return null;
+      const parts=dayStr.split('-').map(v=>Number(v));
+      if(parts.length!==3 || parts.some(v=>!Number.isFinite(v))) return null;
+      const [year, month, day]=parts;
+      const start=new Date(year, month-1, day, 0, 0, 0, 0);
+      const end=new Date(year, month-1, day, 23, 59, 59, 999);
+      if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())) return null;
+      return {startTs:start.getTime()/1000,endTs:end.getTime()/1000};
+    }
+    function clearDaySelection(syncInput=true){state.selectedDay=null; if(syncInput){const inp=document.getElementById('dayPicker'); if(inp) inp.value='';}}
+    function setSelectedDay(dayStr){const range=parseSelectedDayRange(dayStr); if(!range) return false; state.selectedDay=dayStr; const inp=document.getElementById('dayPicker'); if(inp) inp.value=dayStr; document.querySelectorAll('#rangeSeg .btn').forEach(el=>el.classList.remove('isOn')); return true}
+    function currentSpanHours(){return Math.max(1,(viewEnd()-viewStart())/3600)}
+    function requestLimits(){
+      const dayRange=parseSelectedDayRange(state.selectedDay);
+      const spanHours=dayRange ? 24 : state.hours;
+      if(spanHours <= 1) return {spanHours, maxPoints: 1400, maxEvents: 900, maxAudit: 100, maxTargetEvents: 100, maxStatusEvents: 100};
+      if(spanHours <= 6) return {spanHours, maxPoints: 2200, maxEvents: 1200, maxAudit: 140, maxTargetEvents: 140, maxStatusEvents: 140};
+      return {spanHours, maxPoints: 2400, maxEvents: 1100, maxAudit: 180, maxTargetEvents: 180, maxStatusEvents: 180};
+    }
+    function visibleSeries(){return SERIES.filter(s=>state.seriesEnabled[s.key])}
+    function measurementSeries(){return visibleSeries().filter(s=>!s.unit && s.key !== 'vfd_freq_hz')}
+    function overlayOn(key){return !!state.overlayEnabled[key]}
+    function setStatus(msg){const el=document.getElementById('statusLine'); if(el) el.textContent=msg}
+    function yNiceStep(raw){const v=Number(raw); if(!Number.isFinite(v)||v<=0) return 1; const p=Math.pow(10,Math.floor(Math.log10(v))); const f=v/p; if(f<=1) return 1*p; if(f<=2) return 2*p; if(f<=2.5) return 2.5*p; if(f<=5) return 5*p; return 10*p}
+    function fullStart(){return Number.isFinite(Number(state.fullStartTs)) ? Number(state.fullStartTs) : (state.points[0] ? Number(state.points[0].ts) : 0)}
+    function fullEnd(){return Number.isFinite(Number(state.fullEndTs)) ? Number(state.fullEndTs) : (state.points.length ? Number(state.points[state.points.length-1].ts) : 0)}
+    function viewStart(){return Number.isFinite(Number(state.viewStartTs)) ? Number(state.viewStartTs) : fullStart()}
+    function viewEnd(){return Number.isFinite(Number(state.viewEndTs)) ? Number(state.viewEndTs) : fullEnd()}
+    function viewSpan(){return Math.max(1, viewEnd() - viewStart())}
+    function clampViewRange(startTs, endTs){
+      const f0 = fullStart(), f1 = fullEnd();
+      if(!Number.isFinite(f0) || !Number.isFinite(f1) || f1 <= f0){
+        return { startTs, endTs };
+      }
+      const minSpan = Math.min(Math.max(60, (f1 - f0) / 400), Math.max(60, f1 - f0));
+      let s = Number(startTs), e = Number(endTs);
+      if(!Number.isFinite(s) || !Number.isFinite(e) || e <= s){
+        s = f0; e = f1;
+      }
+      let span = Math.max(minSpan, e - s);
+      if(span >= (f1 - f0)){
+        return { startTs: f0, endTs: f1 };
+      }
+      if(s < f0){ s = f0; e = s + span; }
+      if(e > f1){ e = f1; s = e - span; }
+      if(s < f0){ s = f0; }
+      if(e > f1){ e = f1; }
+      return { startTs: s, endTs: e };
+    }
+    function refreshVisibleCaches(){
+      const s = viewStart();
+      const e = viewEnd();
+      state.visiblePoints = (state.points || []).filter(p => {
+        const ts = Number(p.ts);
+        return Number.isFinite(ts) && ts >= s && ts <= e;
+      });
+      state.visibleIntervals = (state.intervals || []).filter(it => {
+        const a = Number(it.start_ts);
+        const b = Number(it.end_ts);
+        return Number.isFinite(a) && Number.isFinite(b) && !(b < s || a > e);
+      });
+      state.visiblePumpIntervals = (state.pumpIntervals || []).filter(it => {
+        const a = Number(it.start_ts);
+        const b = pumpIntervalEndTs(it);
+        return Number.isFinite(a) && Number.isFinite(b) && !(b < s || a > e);
+      });
+      state.visibleFlameIntervals = (state.flameIntervals || []).filter(it => {
+        const a = Number(it.start_ts_effective ?? it.start_ts);
+        const b = flameIntervalEndTs(it);
+        return Number.isFinite(a) && Number.isFinite(b) && !(b < s || a > e);
+      });
+      state.visibleAudit = (state.audit || []).filter(it => {
+        const ts = Number(it.ts);
+        return Number.isFinite(ts) && ts >= s && ts <= e;
+      });
+      state.visibleTargetEvents = (state.targetEvents || []).filter(it => {
+        const ts = Number(it.ts);
+        return Number.isFinite(ts) && ts >= s && ts <= e;
+      });
+      state.visibleStatusEvents = (state.statusEvents || []).filter(it => {
+        const ts = Number(it.ts);
+        return Number.isFinite(ts) && ts >= s && ts <= e;
+      });
+    }
+    function resetZoom(){
+      state.viewStartTs = fullStart();
+      state.viewEndTs = fullEnd();
+      refreshVisibleCaches();
+      draw();
+      renderMeasurementInfo();
+      refreshPanels();
+    }
+    function setViewWindow(startTs, endTs){
+      const clamped = clampViewRange(startTs, endTs);
+      state.viewStartTs = clamped.startTs;
+      state.viewEndTs = clamped.endTs;
+      refreshVisibleCaches();
+      draw();
+      renderMeasurementInfo();
+      refreshPanels();
+    }
+    function tsFromClientX(clientX){
+      if(!chartGeom || !state.points.length) return null;
+      const rect = canvas.getBoundingClientRect();
+      const padL = chartGeom.padL / state.dpr;
+      const padR = chartGeom.padR / state.dpr;
+      const clamped = Math.max(padL, Math.min(rect.width - padR, clientX - rect.left));
+      const startTs = viewStart();
+      const endTs = viewEnd();
+      return startTs + ((clamped - padL) / Math.max(1, rect.width - padL - padR)) * (endTs - startTs);
+    }
+    function zoomAt(anchorTs, zoomFactor){
+      if(!Number.isFinite(anchorTs) || !Number.isFinite(zoomFactor) || zoomFactor <= 0) return;
+      const s0 = viewStart();
+      const e0 = viewEnd();
+      const span0 = Math.max(1, e0 - s0);
+      const ratio = Math.max(0, Math.min(1, (anchorTs - s0) / span0));
+      const span1 = span0 * zoomFactor;
+      const startTs = anchorTs - span1 * ratio;
+      const endTs = startTs + span1;
+      setViewWindow(startTs, endTs);
+    }
+    function beginDrag(clientX, clientY){
+      if(!chartGeom || !state.points.length) return;
+      state.drag={startX:clientX,startY:clientY,startStartTs:viewStart(),startEndTs:viewEnd(),moved:false};
+      canvas.style.cursor='grabbing';
+    }
+    function endDrag(){
+      state.drag=null;
+      canvas.style.cursor='';
+    }
+    function panDrag(clientX, clientY){
+      if(!state.drag || !chartGeom || !state.points.length) return false;
+      const rect=canvas.getBoundingClientRect();
+      const padL=chartGeom.padL/state.dpr, padR=chartGeom.padR/state.dpr;
+      const usable=Math.max(1, rect.width-padL-padR);
+      const dx=clientX-state.drag.startX;
+      const dy=clientY-state.drag.startY;
+      if(Math.abs(dx) > 3 || Math.abs(dy) > 3) state.drag.moved=true;
+      const dt=(dx/usable)*(state.drag.startEndTs-state.drag.startStartTs);
+      setViewWindow(state.drag.startStartTs-dt, state.drag.startEndTs-dt);
+      return true;
+    }
+    function getVisiblePoints(){return state.visiblePoints || []}
+    function nearestPointIndexIn(points, ts){
+      const pts = Array.isArray(points) ? points : [];
+      if(!pts.length) return -1;
+      let lo=0,hi=pts.length-1;
+      while(lo<=hi){
+        const mid=(lo+hi)>>1;
+        const v=Number(pts[mid].ts);
+        if(v<ts) lo=mid+1;
+        else if(v>ts) hi=mid-1;
+        else return mid;
+      }
+      const i=Math.max(0,Math.min(pts.length-1,lo));
+      if(i===0) return 0;
+      const a=pts[i-1], b=pts[i];
+      return Math.abs(Number(a.ts)-ts)<=Math.abs(Number(b.ts)-ts)?(i-1):i;
+    }
+    function measurementPointForTs(ts, points){
+      const pts = Array.isArray(points) ? points : (state.points || []);
+      const targetTs = Number(ts);
+      if(!pts.length || !Number.isFinite(targetTs)) return null;
+      const firstTs = Number(pts[0]?.ts);
+      const lastTs = Number(pts[pts.length-1]?.ts);
+      if(Number.isFinite(firstTs) && Number.isFinite(lastTs) && (targetTs < firstTs || targetTs > lastTs)) return null;
+      const idx = nearestPointIndexIn(pts, targetTs);
+      return (idx >= 0 && pts[idx]) ? pts[idx] : null;
+    }
+    function hasMeasurementTs(v){
+      return v !== null && v !== undefined && Number.isFinite(Number(v));
+    }
+    function clearMeasurementSelection(){
+      state.measure.aTs = null;
+      state.measure.bTs = null;
+      draw();
+      renderMeasurementInfo();
+    }
+    function normalizeMeasurementSelection(){
+      const startTs = fullStart();
+      const endTs = fullEnd();
+      if(!Number.isFinite(startTs) || !Number.isFinite(endTs) || endTs <= startTs){
+        state.measure.aTs = null;
+        state.measure.bTs = null;
+        return;
+      }
+      if(!hasMeasurementTs(state.measure.aTs) || Number(state.measure.aTs) < startTs || Number(state.measure.aTs) > endTs){
+        state.measure.aTs = null;
+        state.measure.bTs = null;
+        return;
+      }
+      if(hasMeasurementTs(state.measure.bTs) && (Number(state.measure.bTs) < startTs || Number(state.measure.bTs) > endTs)){
+        state.measure.bTs = null;
+      }
+    }
+    function setMeasurementFromTs(ts){
+      const p = measurementPointForTs(ts, getVisiblePoints());
+      if(!p) return;
+      const snapTs = Number(p.ts);
+      if(!hasMeasurementTs(state.measure.aTs) || hasMeasurementTs(state.measure.bTs)){
+        state.measure.aTs = snapTs;
+        state.measure.bTs = null;
+      }else{
+        state.measure.bTs = snapTs;
+      }
+      draw();
+      renderMeasurementInfo();
+    }
+    function fmtMeasureSpan(seconds){
+      const raw = Number(seconds);
+      if(!Number.isFinite(raw)) return '-';
+      const total = Math.abs(raw);
+      const h = Math.floor(total / 3600);
+      const m = Math.floor((total % 3600) / 60);
+      const s = total % 60;
+      const parts = [];
+      if(h > 0) parts.push(`${h} h`);
+      if(m > 0 || h > 0) parts.push(`${m} min`);
+      parts.push(`${(h > 0 || m > 0) ? Math.round(s) : s.toFixed(s >= 10 ? 0 : 1)} s`);
+      return parts.join(' ');
+    }
+    function renderMeasurementInfo(){
+      const el = document.getElementById('measureInfo');
+      if(!el) return;
+      const a = measurementPointForTs(state.measure.aTs, state.points);
+      const b = measurementPointForTs(state.measure.bTs, state.points);
+      const series = measurementSeries();
+      if(!a){
+        el.innerHTML = '<div class="measureHelp">Kliknij wykres, aby ustawić punkt A. Drugie kliknięcie ustawia punkt B i pokazuje czas oraz zmianę zaznaczonych temperatur. Trzecie kliknięcie zaczyna nowy pomiar.</div>';
+        return;
+      }
+      if(!series.length){
+        el.innerHTML = `<div class="measureMeta"><span class="measureTag"><b>Punkt A</b> ${esc(fmtTs(a.ts))}</span></div><div class="measureHelp">Zaznacz przynajmniej jedną temperaturę na wykresie, żeby policzyć zmianę w zakresie.</div>`;
+        return;
+      }
+      if(!b){
+        el.innerHTML = `<div class="measureMeta"><span class="measureTag"><b>Punkt A</b> ${esc(fmtTs(a.ts))}</span></div><div class="measureHelp">Kliknij drugi raz na wykresie, aby ustawić punkt B i policzyć zakres. Trzecie kliknięcie po ustawieniu A/B rozpoczyna nowy pomiar.</div>`;
+        return;
+      }
+      const rows = [];
+      for(const s of series){
+        const va = num(a[s.key]);
+        const vb = num(b[s.key]);
+        if(va === null || vb === null) continue;
+        const delta = vb - va;
+        const deltaCls = delta > 0.05 ? 'up' : (delta < -0.05 ? 'down' : 'flat');
+        const sign = delta > 0 ? '+' : '';
+        rows.push(
+          `<div class="measureRow">` +
+          `<strong style="color:${esc(s.color)}">${esc(s.label)}</strong>` +
+          `<div class="measureVals">${esc(fmtSeriesValue(s, va))} → ${esc(fmtSeriesValue(s, vb))}</div>` +
+          `<div class="measureDelta ${deltaCls}">Δ ${sign}${esc(delta.toFixed(1))}°C</div>` +
+          `</div>`
+        );
+      }
+      const durationS = Math.abs(Number(b.ts) - Number(a.ts));
+      const emptyText = rows.length ? '' : '<div class="measureHelp">W tym zakresie brakuje danych dla aktualnie zaznaczonych temperatur.</div>';
+      el.innerHTML =
+        `<div class="measureMeta">` +
+        `<span class="measureTag"><b>Punkt A</b> ${esc(fmtTs(a.ts))}</span>` +
+        `<span class="measureTag"><b>Punkt B</b> ${esc(fmtTs(b.ts))}</span>` +
+        `<span class="measureTag"><b>Zakres</b> ${esc(fmtMeasureSpan(durationS))}</span>` +
+        `</div>` +
+        emptyText +
+        (rows.length ? `<div class="measureSeries">${rows.join('')}</div>` : '') +
+        `<div class="measureHelp">Delta liczona jest jako wartość w punkcie B minus wartość w punkcie A. Trzecie kliknięcie zaczyna nowy pomiar.</div>`;
+    }
+      function getVisibleIntervals(){return state.visibleIntervals || []}
+      function getVisiblePumpIntervals(){return state.visiblePumpIntervals || []}
+      function getVisibleFlameIntervals(){return state.visibleFlameIntervals || []}
+      function pumpIntervalEndTs(it){
+        if(pumpIntervalIsOpen(it)) return viewEnd();
+        const b = Number(it?.end_ts);
+        if(Number.isFinite(b)) return b;
+        const be = Number(it?.end_ts_effective);
+      if(Number.isFinite(be)) return be;
+      return viewEnd();
+    }
+    function pumpIntervalStartsBeforeView(it){
+      const a = Number(it?.start_ts);
+      return Number.isFinite(a) && a < viewStart();
+    }
+    function pumpIntervalEndsAfterView(it){
+      if(pumpIntervalIsOpen(it)) return true;
+      const b = Number(it?.end_ts);
+      return Number.isFinite(b) && b > viewEnd();
+    }
+      function pumpIntervalIsOpen(it){
+        if(it?.is_open === true) return true;
+        if(it?.is_open === false) return false;
+        return !Number.isFinite(Number(it?.end_ts));
+      }
+      function flameIntervalEndTs(it){
+        if(flameIntervalIsOpen(it)) return viewEnd();
+        const b = Number(it?.end_ts);
+        if(Number.isFinite(b)) return b;
+        const be = Number(it?.end_ts_effective);
+        if(Number.isFinite(be)) return be;
+        return viewEnd();
+      }
+      function flameIntervalStartsBeforeView(it){
+        return !!it?.starts_before_range || Number(it?.start_ts) < viewStart();
+      }
+      function flameIntervalEndsAfterView(it){
+        if(flameIntervalIsOpen(it)) return true;
+        const b = Number(it?.end_ts);
+        return Number.isFinite(b) && b > viewEnd();
+      }
+      function flameIntervalIsOpen(it){
+        if(it?.is_open === true) return true;
+        if(it?.is_open === false) return false;
+        return !Number.isFinite(Number(it?.end_ts));
+      }
+    function mergePumpIntervalsWithLive(intervals, live, startTs, endTs){
+      const out = Array.isArray(intervals) ? intervals.map(it => Object.assign({}, it)) : [];
+      const liveItems = Array.isArray(live?.items) ? live.items : [];
+      if(!liveItems.length) return out;
+
+      const startRange = Number.isFinite(Number(startTs)) ? Number(startTs) : viewStart();
+      const endRange = Number.isFinite(Number(endTs)) ? Number(endTs) : viewEnd();
+      const openByPump = new Map();
+      out.forEach((it, idx) => {
+        const pump = String(it?.pump || '').trim().toLowerCase();
+        if(!pump || !pumpIntervalIsOpen(it)) return;
+        const prevIdx = openByPump.get(pump);
+        if(prevIdx == null){
+          openByPump.set(pump, idx);
+          return;
+        }
+        const prev = out[prevIdx];
+        const prevStart = Number(prev?.start_ts);
+        const curStart = Number(it?.start_ts);
+        if(!Number.isFinite(prevStart) || (Number.isFinite(curStart) && curStart > prevStart)){
+          openByPump.set(pump, idx);
+        }
+      });
+
+      liveItems.forEach((item) => {
+        const pump = String(item?.pump || '').trim().toLowerCase();
+        if(!pump) return;
+        if(Number(item?.actual || 0) !== 1) return;
+        const existingIdx = openByPump.get(pump);
+        if(existingIdx != null){
+          const existing = out[existingIdx];
+          existing.end_ts = null;
+          existing.end_ts_effective = endRange;
+          existing.is_open = true;
+          existing.actual_on = 1;
+          if(existing.intent_on == null) existing.intent_on = Number(item?.intent || 0);
+          if(!existing.reason_on) existing.reason_on = String(item?.reason || '').trim().toLowerCase() || 'live_status';
+          if(existing.relay_ch == null && Number.isFinite(Number(item?.relay_ch))) existing.relay_ch = Number(item.relay_ch);
+          const startVal = Number(existing.start_ts);
+          if(Number.isFinite(startVal) && Number.isFinite(endRange) && endRange >= startVal){
+            existing.duration_s = Math.max(0, endRange - startVal);
+          }
+          return;
+        }
+        out.push({
+          pump,
+          pump_label: String(item?.pump_label || PUMP_META[pump]?.label || pump),
+          start_ts: startRange,
+          start_ts_effective: startRange,
+          end_ts: null,
+          end_ts_effective: endRange,
+          duration_s: Math.max(0, endRange - startRange),
+          pause_from_prev_off_s: null,
+          intent_on: Number(item?.intent || 0),
+          actual_on: 1,
+          reason_on: String(item?.reason || '').trim().toLowerCase() || 'live_status',
+          reason_off: null,
+          mode: state.meta?.mode || null,
+          state: state.meta?.state || null,
+          alarm: state.meta?.alarm || null,
+          temp_on_c: null,
+          temp_off_c: null,
+          relay_ch: Number.isFinite(Number(item?.relay_ch)) ? Number(item.relay_ch) : null,
+          source: 'live_status_frontend',
+          starts_before_range: true,
+          duration_clipped: true,
+          is_open: true
+        });
+      });
+
+      out.sort((a,b)=>{
+        const as = Number(a?.start_ts || 0);
+        const bs = Number(b?.start_ts || 0);
+        if(as !== bs) return as - bs;
+        return String(a?.pump || '').localeCompare(String(b?.pump || ''));
+      });
+      return out;
+    }
+    function getVisibleAudit(){return state.visibleAudit || []}
+    function getVisibleTargetEvents(){return state.visibleTargetEvents || []}
+    function getVisibleStatusEvents(){return state.visibleStatusEvents || []}
+      function refreshPanels(){
+        updateStats(state.meta);
+        renderPumpLive();
+        renderIntervals();
+        renderPumpIntervals();
+        renderFlameIntervals();
+        renderTargetEvents();
+        renderAudit();
+        renderStatusEvents();
+      }
+    function buildChips(){
+      const seriesRoot=document.getElementById('seriesChips');
+      seriesRoot.innerHTML=SERIES.map(s=>`<label class="chip ${state.seriesEnabled[s.key]?'isOn':''}"><input type="checkbox" ${state.seriesEnabled[s.key]?'checked':''} data-series="${esc(s.key)}" /><span style="display:inline-block;width:10px;height:10px;border-radius:99px;background:${esc(s.color)}"></span><span>${esc(s.label)}</span></label>`).join('');
+      const ovRoot=document.getElementById('overlayChips');
+      ovRoot.innerHTML=OVERLAYS.map(s=>`<label class="chip ${overlayOn(s.key)?'isOn':''}"><input type="checkbox" ${overlayOn(s.key)?'checked':''} data-overlay="${esc(s.key)}" /><span>${esc(s.label)}</span></label>`).join('');
+      document.querySelectorAll('[data-series]').forEach(el=>el.addEventListener('change',()=>{state.seriesEnabled[el.dataset.series]=!!el.checked; saveToggleState(STORAGE_KEY_SERIES, state.seriesEnabled); buildChips(); draw(); renderMeasurementInfo();}));
+      document.querySelectorAll('[data-overlay]').forEach(el=>el.addEventListener('change',()=>{state.overlayEnabled[el.dataset.overlay]=!!el.checked; saveToggleState(STORAGE_KEY_OVERLAYS, state.overlayEnabled); buildChips(); draw();}));
+    }
+    function resizeCanvas(){const dpr=window.devicePixelRatio||1; state.dpr=dpr; const rect=canvas.getBoundingClientRect(); canvas.width=Math.max(400,Math.floor(rect.width*dpr)); canvas.height=Math.max(260,Math.floor(rect.height*dpr)); draw()}
+    function nearestPointIndex(ts){return nearestPointIndexIn(state.visiblePoints||[], ts)}
+    function intervalAt(ts){for(const it of getVisibleIntervals()){const s=Number(it.start_ts), e=Number(it.end_ts); if(Number.isFinite(s)&&Number.isFinite(e)&&ts>=s&&ts<=e) return it;} return null}
+    function analysisPumpReasonText(code, item){
+      const raw = String(code || '').trim().toLowerCase();
+      const alarmNow = String((item && item.alarm) || state.meta?.alarm || '').trim().toUpperCase();
+      if(alarmNow === 'OVERHEAT' && (raw === '' || raw === 'unknown' || raw === 'current_status' || raw === 'relay_on_with_intent_off' || raw === 'live_status' || raw === 'live_status_missing_on_event' || raw === 'intent_on_applied')){
+        return 'Przegrzanie';
+      }
+      const map = {
+        overheat_forced: 'Przegrzanie',
+        blocked_alarm: 'Alarm',
+        blocked_boiler_off: 'Kocioł wyłączony',
+        blocked_or_waiting: 'Oczekiwanie',
+        blocked_unlock_temp: 'Temp. pieca za niska',
+        blocked_cwu_temp_lt_cwu: 'T pieca < CWU',
+        blocked_zcwu_lt_cwu: 'Z CWU < CWU',
+        blocked_sensor_invalid: 'Błąd czujnika',
+        cwu_priority: 'Priorytet CWU',
+        intent_on_applied: 'ZAD ON',
+        intent_off_applied: 'ZAD OFF',
+        relay_on_with_intent_off: 'UWAGA: ON mimo ZAD OFF',
+        current_status: 'Bieżący stan',
+        live_status: 'Bieżący stan',
+        live_status_missing_on_event: 'Brak zdarzenia ON',
+        before_range: 'Przed zakresem',
+        unknown: 'Nieznany powód',
+      };
+      return map[raw] || (raw || '-');
+    }
+    function updateTooltip(clientX,clientY){if(state.hoverIdx<0||!state.visiblePoints[state.hoverIdx]){tip.style.display='none';return;} const p=state.visiblePoints[state.hoverIdx]; const lines=[`<strong>${esc(fmtTs(p.ts))}</strong>`]; for(const s of visibleSeries()){const v=num(p[s.key]); if(v===null) continue; lines.push(`<span style="color:${esc(s.color)}">${esc(s.label)}:</span> ${esc(fmtSeriesValue(s,v))}`);} const iv=intervalAt(Number(p.ts)); if(iv){const style=feederCycleStyle(iv); lines.push(`<span style="color:${esc(style.text)}">Typ cyklu podajnika:</span> ${esc(feederCycleText(iv))}`); lines.push(`<span style="color:${esc(style.text)}">Podajnik ON:</span> ${esc(Number(iv.duration_s||0).toFixed(2))} s`); if(iv.pause_from_prev_off_s!=null){lines.push(`<span style="color:#fcd34d">Przerwa po poprzednim OFF:</span> ${esc(Number(iv.pause_from_prev_off_s).toFixed(2))} s`);} lines.push(`T on/off: ${iv.temp_on_c!=null?esc(Number(iv.temp_on_c).toFixed(1)):'-'} / ${iv.temp_off_c!=null?esc(Number(iv.temp_off_c).toFixed(1)):'-'} °C`);} const pumpHits=getVisiblePumpIntervals().filter(it=>Number(p.ts)>=Number(it.start_ts)&&Number(p.ts)<=pumpIntervalEndTs(it)); for(const pit of pumpHits.slice(0,6)){const meta=PUMP_META[pit.pump]||{}; const pumpDur = pit.start_unknown ? `ON czas nieznany${pumpIntervalIsOpen(pit)?' (trwa)':''}` : `ON ${esc(Number(pit.duration_s||0).toFixed(2))} s${pumpIntervalIsOpen(pit)?' (trwa)':''}`; lines.push(`<span style="color:${esc(meta.color||'#93c5fd')}">${esc(meta.label||pit.pump_label||pit.pump)}:</span> ${pumpDur}`);} const rect=canvas.getBoundingClientRect(); tip.innerHTML=lines.join('<br>'); tip.style.display='block'; tip.style.left=`${Math.max(8,Math.min(rect.width-250,clientX-rect.left+14))}px`; tip.style.top=`${Math.max(8,Math.min(rect.height-(tip.offsetHeight||80)-8,clientY-rect.top+14))}px`;}
+    function drawHLine(ctx,geom,y,label,color){const dpr=state.dpr; ctx.save(); ctx.strokeStyle=color; ctx.lineWidth=1*dpr; ctx.setLineDash([6*dpr,6*dpr]); ctx.beginPath(); ctx.moveTo(geom.padL,y); ctx.lineTo(geom.w-geom.padR,y); ctx.stroke(); ctx.setLineDash([]); ctx.fillStyle=color; ctx.font=`${11*dpr}px "Segoe UI", sans-serif`; ctx.fillText(label,geom.padL+8*dpr,y-6*dpr); ctx.restore()}
+    function draw(){
+      const ctx=canvas.getContext('2d'); const dpr=state.dpr; const w=canvas.width,h=canvas.height; ctx.clearRect(0,0,w,h); const pts=getVisiblePoints();
+      if(pts.length<2){ctx.fillStyle='rgba(229,231,235,.72)'; ctx.font=`${12*dpr}px "Segoe UI", sans-serif`; ctx.fillText('Brak danych w wybranym zakresie.',24*dpr,34*dpr); chartGeom=null; return;}
+      const t0=viewStart(), t1=viewEnd(), visIntervals=getVisibleIntervals(), visAudit=getVisibleAudit(), visFlameIntervals=getVisibleFlameIntervals(), useSpalinyAxis=visibleSeries().some(s=>s.axis==='spaliny'), useFanAxis=visibleSeries().some(s=>s.axis==='fan'); const rightAxesCount=(useSpalinyAxis?1:0)+(useFanAxis?1:0); const geom={w,h,padL:58*dpr,padR:(18 + (rightAxesCount*48))*dpr,padT:18*dpr,padB:42*dpr}; chartGeom=geom;
+      ctx.save(); ctx.strokeStyle='rgba(255,255,255,.06)'; ctx.lineWidth=1*dpr; for(let i=0;i<=6;i++){const x=geom.padL+(i*(w-geom.padL-geom.padR))/6; ctx.beginPath(); ctx.moveTo(x,geom.padT); ctx.lineTo(x,h-geom.padB); ctx.stroke();} for(let i=0;i<=4;i++){const y=geom.padT+(i*(h-geom.padT-geom.padB))/4; ctx.beginPath(); ctx.moveTo(geom.padL,y); ctx.lineTo(w-geom.padR,y); ctx.stroke();} ctx.restore();
+      let minT=Infinity,maxT=-Infinity; for(const s of visibleSeries()){ if(s.axis!=='main') continue; for(const p of pts){const v=num(p[s.key]); if(v===null) continue; if(v<minT) minT=v; if(v>maxT) maxT=v;}}
+      if(overlayOn('sp_target')){for(const p of pts){const v=num(p.sp_target_c); if(v===null) continue; if(v<minT) minT=v; if(v>maxT) maxT=v;}}
+      if(overlayOn('sp_max')){for(const p of pts){const v=num(p.sp_max_c); if(v===null) continue; if(v<minT) minT=v; if(v>maxT) maxT=v;}}
+      if(!Number.isFinite(minT)||!Number.isFinite(maxT)){minT=0;maxT=110;} const span=Math.max(4,maxT-minT); let yMin=minT-Math.max(2,span*.08), yMax=maxT+Math.max(2,span*.08); if(yMin>0) yMin=0; const yStep=yNiceStep((yMax-yMin)/4); yMin=Math.floor(yMin/yStep)*yStep; yMax=Math.ceil(yMax/yStep)*yStep; if((yMax-yMin)<4*yStep) yMax=yMin+4*yStep;
+      const fanSeries=visibleSeries().filter(s=>s.axis==='fan');
+      let fanMaxSeen=-Infinity; for(const s of fanSeries){ for(const p of pts){const v=num(p[s.key]); if(v===null) continue; if(v>fanMaxSeen) fanMaxSeen=v; }}
+      const useHumidityFanAxis=fanSeries.some(s=>String(s.key||'').endsWith('_rh_pct'));
+      const spalinyMin=0, spalinyMax=500, fanMin=0, fanMax=useFanAxis ? Math.max(useHumidityFanAxis ? 100 : 20, Math.ceil((Number.isFinite(fanMaxSeen) ? fanMaxSeen : 0) / 10) * 10) : 100;
+      const xScale=(w-geom.padL-geom.padR)/Math.max(1e-9,(t1-t0)), yScale=(h-geom.padT-geom.padB)/Math.max(1e-9,(yMax-yMin)), spalScale=(h-geom.padT-geom.padB)/(spalinyMax-spalinyMin), fanScale=(h-geom.padT-geom.padB)/Math.max(1e-9,(fanMax-fanMin));
+      const xOf=(ts)=>geom.padL+(ts-t0)*xScale, yOf=(v)=>(h-geom.padB)-(v-yMin)*yScale;
+      const fanZeroOffset = new Map(fanSeries.map((s, idx)=>[String(s.key||''), (idx + 1) * (2*dpr)]));
+      const yOfFan=(s,v)=>{ const clamped=Math.max(fanMin,Math.min(fanMax,Number(v))); const y=(h-geom.padB)-(clamped-fanMin)*fanScale; return clamped<=fanMin ? (y-(fanZeroOffset.get(String(s.key||'')) || (2*dpr))) : y; };
+      const yOfSeries=(s,v)=>s.axis==='spaliny' ? ((h-geom.padB)-(Math.max(spalinyMin,Math.min(spalinyMax,Number(v)))-spalinyMin)*spalScale) : (s.axis==='fan' ? yOfFan(s,v) : yOf(v));
+      ctx.save(); ctx.fillStyle='rgba(156,163,175,.94)'; ctx.font=`${11*dpr}px "Segoe UI", sans-serif`; for(let i=0;i<=4;i++){const v=yMin+(i*(yMax-yMin))/4; const y=yOf(v); ctx.fillText(v.toFixed(1),8*dpr,i===0?y-8*dpr:y+4*dpr);}
+      if(useFanAxis){
+        const fanAxisX = w - (useSpalinyAxis ? 54*dpr : 6*dpr);
+        ctx.fillStyle='rgba(34,211,238,.96)';
+        ctx.textAlign='right';
+        for(let i=0;i<=4;i++){const v=fanMin+(i*(fanMax-fanMin))/4; const y=(h-geom.padB)-(v-fanMin)*fanScale; ctx.fillText(v.toFixed(0),fanAxisX,i===0?y-8*dpr:y+4*dpr);}
+        ctx.strokeStyle='rgba(34,211,238,.22)';
+        ctx.beginPath(); ctx.moveTo(fanAxisX-2*dpr,geom.padT); ctx.lineTo(fanAxisX-2*dpr,h-geom.padB); ctx.stroke();
+      }
+      if(useSpalinyAxis){
+        ctx.fillStyle='rgba(248,113,113,.96)'; ctx.textAlign='right';
+        for(let i=0;i<=4;i++){const v=spalinyMin+(i*(spalinyMax-spalinyMin))/4; const y=(h-geom.padB)-(v-spalinyMin)*spalScale; ctx.fillText(v.toFixed(0),w-6*dpr,i===0?y-8*dpr:y+4*dpr);}
+        ctx.strokeStyle='rgba(248,113,113,.28)'; ctx.beginPath(); ctx.moveTo(w-geom.padR,geom.padT); ctx.lineTo(w-geom.padR,h-geom.padB); ctx.stroke();
+      }
+      const spanHours=currentSpanHours(); const xLabels=spanHours>=24?6:4; ctx.textAlign='center'; for(let i=0;i<=xLabels;i++){const ts=t0+(i*(t1-t0))/xLabels; const x=xOf(ts); const txt=new Date(ts*1000).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}); ctx.fillText(txt,x,h-12*dpr);} ctx.restore();
+      if(state.seriesEnabled.flame_sensor_pct && visFlameIntervals.length){
+        const style=flameWindowStyle();
+        const top=geom.padT+1*dpr;
+        const height=Math.max(16*dpr,(h-geom.padB-geom.padT)-(2*dpr));
+        ctx.save();
+        for(const it of visFlameIntervals){
+          const startTs=Number(it.start_ts_effective ?? it.start_ts);
+          const endTs=flameIntervalEndTs(it);
+          if(!Number.isFinite(startTs) || !Number.isFinite(endTs)) continue;
+          const xs=xOf(Math.max(t0,startTs));
+          const xe=xOf(Math.min(t1,endTs));
+          const width=Math.max(3*dpr,xe-xs);
+          ctx.fillStyle=style.fill;
+          ctx.fillRect(xs,top,width,height);
+          ctx.fillStyle=style.core;
+          ctx.fillRect(xs,top+2*dpr,width,Math.min(10*dpr,height*.18));
+          ctx.strokeStyle=style.stroke;
+          ctx.lineWidth=1.15*dpr;
+          ctx.strokeRect(xs+.5*dpr,top+.5*dpr,Math.max(2*dpr,width-1*dpr),Math.max(2*dpr,height-1*dpr));
+          ctx.fillStyle=style.edge;
+          ctx.fillRect(xs,top,width,2.2*dpr);
+          if(flameIntervalStartsBeforeView(it)){
+            ctx.beginPath();
+            ctx.moveTo(xs+1*dpr, top + (height*.5));
+            ctx.lineTo(xs+10*dpr, top+2*dpr);
+            ctx.lineTo(xs+10*dpr, top+height-2*dpr);
+            ctx.closePath();
+            ctx.fill();
+          }
+          if(flameIntervalEndsAfterView(it)){
+            ctx.beginPath();
+            ctx.moveTo(xe-1*dpr, top + (height*.5));
+            ctx.lineTo(xe-10*dpr, top+2*dpr);
+            ctx.lineTo(xe-10*dpr, top+height-2*dpr);
+            ctx.closePath();
+            ctx.fill();
+          }
+          if(width >= 42*dpr){
+            ctx.fillStyle=style.text;
+            ctx.font=`700 ${10*dpr}px "Segoe UI", sans-serif`;
+            ctx.textAlign='left';
+            ctx.textBaseline='top';
+            ctx.fillText('PŁOMIEŃ', xs+6*dpr, top+4*dpr);
+          }
+        }
+        ctx.restore();
+      }
+      const visPumpIntervals=getVisiblePumpIntervals();
+      let feederBandTop=h-geom.padB-24*dpr;
+      if(overlayOn('pump_bands') && visPumpIntervals.length){
+        const pumpRows=[...new Set(visPumpIntervals.map(it=>String(it.pump||'')))].filter(Boolean);
+        const rowH=11*dpr, rowGap=4*dpr;
+        const totalH=(pumpRows.length*(rowH+rowGap));
+        const baseTop=feederBandTop-totalH-10*dpr;
+        ctx.save();
+        ctx.font=`${10*dpr}px "Segoe UI", sans-serif`;
+        pumpRows.forEach((pump,idx)=>{
+          const meta=PUMP_META[pump]||{};
+          const y=baseTop+idx*(rowH+rowGap);
+          ctx.fillStyle='rgba(255,255,255,.40)';
+          ctx.fillText(String(meta.label||pump), geom.padL+2*dpr, y-2*dpr);
+          for(const it of visPumpIntervals){
+            if(String(it.pump||'')!==pump) continue;
+            const xs=xOf(Math.max(t0, Number(it.start_ts))), xe=xOf(Math.min(t1, pumpIntervalEndTs(it)));
+            ctx.fillStyle=String(meta.color||'rgba(96,165,250,.28)').replace('.92','.30');
+            ctx.strokeStyle=String(meta.color||'rgba(96,165,250,.72)');
+            ctx.lineWidth=1*dpr;
+            ctx.fillRect(xs,y,Math.max(3*dpr,xe-xs),rowH);
+            ctx.strokeRect(xs,y,Math.max(3*dpr,xe-xs),rowH);
+            ctx.fillStyle=String(meta.color||'rgba(96,165,250,.92)');
+            if(pumpIntervalStartsBeforeView(it)){
+              ctx.beginPath();
+              ctx.moveTo(xs+1*dpr,y+(rowH*.5));
+              ctx.lineTo(xs+7*dpr,y+1*dpr);
+              ctx.lineTo(xs+7*dpr,y+rowH-1*dpr);
+              ctx.closePath();
+              ctx.fill();
+            }
+            if(pumpIntervalEndsAfterView(it)){
+              ctx.beginPath();
+              ctx.moveTo(xe-1*dpr,y+(rowH*.5));
+              ctx.lineTo(xe-7*dpr,y+1*dpr);
+              ctx.lineTo(xe-7*dpr,y+rowH-1*dpr);
+              ctx.closePath();
+              ctx.fill();
+            }
+          }
+        });
+        ctx.restore();
+        feederBandTop=baseTop-12*dpr;
+      }
+      if(overlayOn('feeder_band')){const bandTop=feederBandTop, bandH=16*dpr; ctx.save(); for(const it of visIntervals){const xs=xOf(Math.max(t0, Number(it.start_ts))), xe=xOf(Math.min(t1, Number(it.end_ts))); const style=feederCycleStyle(it); ctx.fillStyle=style.fill; ctx.strokeStyle=style.stroke; ctx.lineWidth=1*dpr; ctx.fillRect(xs,bandTop,Math.max(3*dpr,xe-xs),bandH); ctx.strokeRect(xs,bandTop,Math.max(3*dpr,xe-xs),bandH);} ctx.restore();}
+      if(overlayOn('sp_target')){let last=null; for(const p of pts){const v=num(p.sp_target_c); if(v!==null){last=v; break;}} if(last!==null) drawHLine(ctx,geom,yOf(last),`target ${last.toFixed(1)}°C`,'rgba(96,165,250,0.96)');}
+      if(overlayOn('sp_max')){let last=null; for(const p of pts){const v=num(p.sp_max_c); if(v!==null){last=v; break;}} if(last!==null) drawHLine(ctx,geom,yOf(last),`max ${last.toFixed(1)}°C`,'rgba(239,68,68,0.96)');}
+      const drawSeries=[...visibleSeries()].sort((a,b)=>((a.key==='vfd_freq_hz')?1:0)-((b.key==='vfd_freq_hz')?1:0));
+        for(const s of drawSeries){
+          ctx.save();
+          ctx.strokeStyle=s.color;
+          ctx.lineWidth=(s.key==='vfd_freq_hz' ? 3.0 : (s.key==='flame_sensor_pct' ? 2.8 : 2))*dpr;
+        if(s.key==='vfd_freq_hz'){
+          ctx.shadowColor='rgba(34,211,238,0.30)';
+          ctx.shadowBlur=5*dpr;
+        }
+          if(Array.isArray(s.dash)&&s.dash.length){ ctx.setLineDash(s.dash.map(v=>Number(v||0)*dpr)); }
+          ctx.beginPath();
+          let started=false;
+          let prevY=null;
+          for(const p of pts){
+            const v=num(p[s.key]);
+            if(v===null){started=false; prevY=null; continue;}
+            const x=xOf(Number(p.ts)), y=yOfSeries(s,v);
+            if(!started){
+              ctx.moveTo(x,y);
+              started=true;
+            } else if(s.kind === 'binary' && prevY !== null){
+              ctx.lineTo(x,prevY);
+              ctx.lineTo(x,y);
+            } else {
+              ctx.lineTo(x,y);
+            }
+            prevY=y;
+          }
+        if(started) ctx.stroke();
+        ctx.restore();
+        if(s.key==='vfd_freq_hz'){
+          ctx.save();
+          let lastMarkerX=-1e9;
+          for(const p of pts){
+            const v=num(p[s.key]);
+            if(v===null || v <= 0) continue;
+            const x=xOf(Number(p.ts));
+            if((x-lastMarkerX) < (4*dpr)) continue;
+            lastMarkerX=x;
+            const y=yOfSeries(s,v);
+            ctx.fillStyle=s.color;
+            ctx.strokeStyle='rgba(255,255,255,0.75)';
+            ctx.lineWidth=1*dpr;
+            ctx.beginPath();
+            ctx.arc(x,y,2.4*dpr,0,Math.PI*2);
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+      const drawMeasurePoint = (point, label, lineColor)=>{
+        if(!point) return;
+        const ts = Number(point.ts);
+        if(!Number.isFinite(ts) || ts < t0 || ts > t1) return;
+        const x = xOf(ts);
+        ctx.save();
+        ctx.strokeStyle = lineColor;
+        ctx.lineWidth = 1.3*dpr;
+        ctx.setLineDash([5*dpr,4*dpr]);
+        ctx.beginPath();
+        ctx.moveTo(x, geom.padT);
+        ctx.lineTo(x, h-geom.padB);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        const pillW = 22*dpr;
+        const pillH = 16*dpr;
+        ctx.fillStyle = lineColor;
+        ctx.fillRect(x - pillW/2, geom.padT + 4*dpr, pillW, pillH);
+        ctx.fillStyle = 'rgba(4,10,24,.96)';
+        ctx.font = `700 ${11*dpr}px "Segoe UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(label, x, geom.padT + 12*dpr);
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'alphabetic';
+        for(const s of measurementSeries()){
+          const v = num(point[s.key]);
+          if(v === null) continue;
+          const y = yOfSeries(s, v);
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(x, y, 4*dpr, 0, Math.PI*2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(4,10,24,.96)';
+          ctx.lineWidth = 1.2*dpr;
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+      const measureA = measurementPointForTs(state.measure.aTs, pts);
+      const measureB = measurementPointForTs(state.measure.bTs, pts);
+      if(measureA && measureB){
+        const x1 = xOf(Number(measureA.ts));
+        const x2 = xOf(Number(measureB.ts));
+        ctx.save();
+        ctx.fillStyle = 'rgba(96,165,250,.08)';
+        ctx.fillRect(Math.min(x1,x2), geom.padT, Math.abs(x2-x1), h-geom.padB-geom.padT);
+        ctx.restore();
+      }
+      drawMeasurePoint(measureA, 'A', 'rgba(96,165,250,.96)');
+      drawMeasurePoint(measureB, 'B', 'rgba(251,191,36,.98)');
+      if(overlayOn('feeder_markers')){const markY=h-geom.padB-32*dpr; const stemTop=h-geom.padB-46*dpr; ctx.save(); for(const it of visIntervals){const xs=xOf(Math.max(t0, Number(it.start_ts))), xe=xOf(Math.min(t1, Number(it.end_ts))); const style=feederCycleStyle(it); ctx.lineWidth=1.2*dpr; ctx.strokeStyle=style.startStem; ctx.beginPath(); ctx.moveTo(xs, stemTop); ctx.lineTo(xs, markY+8*dpr); ctx.stroke(); ctx.strokeStyle=style.endStem; ctx.beginPath(); ctx.moveTo(xe, stemTop); ctx.lineTo(xe, markY+8*dpr); ctx.stroke(); ctx.fillStyle=style.startFill; ctx.beginPath(); ctx.moveTo(xs, markY-8*dpr); ctx.lineTo(xs-5*dpr, markY); ctx.lineTo(xs+5*dpr, markY); ctx.closePath(); ctx.fill(); ctx.fillStyle=style.endFill; ctx.beginPath(); ctx.moveTo(xe, markY+8*dpr); ctx.lineTo(xe-5*dpr, markY); ctx.lineTo(xe+5*dpr, markY); ctx.closePath(); ctx.fill();} ctx.restore();}
+      if(overlayOn('pump_markers')){ctx.save(); ctx.lineWidth=1*dpr; for(const it of visPumpIntervals){const meta=PUMP_META[it.pump]||{}; const color=String(meta.color||'rgba(96,165,250,.92)'); const xs=xOf(Math.max(t0, Number(it.start_ts))), xe=xOf(Math.min(t1, pumpIntervalEndTs(it))); ctx.strokeStyle=color; ctx.beginPath(); ctx.moveTo(xs, geom.padT); ctx.lineTo(xs, h-geom.padB); ctx.stroke(); if(!pumpIntervalIsOpen(it)){ ctx.globalAlpha=.55; ctx.beginPath(); ctx.moveTo(xe, geom.padT); ctx.lineTo(xe, h-geom.padB); ctx.stroke(); ctx.globalAlpha=1; }} ctx.restore();}
+      if(overlayOn('target_markers')){ctx.save(); ctx.lineWidth=1.2*dpr; for(const item of getVisibleTargetEvents()){const ts=Number(item.ts); if(!Number.isFinite(ts)||ts<t0||ts>t1) continue; const x=xOf(ts); ctx.strokeStyle='rgba(250,204,21,.74)'; ctx.beginPath(); ctx.moveTo(x,geom.padT); ctx.lineTo(x,h-geom.padB); ctx.stroke(); const oldV=num(item.old_c), newV=num(item.new_c); const label=(oldV!==null&&newV!==null)?`${oldV.toFixed(0)}->${newV.toFixed(0)}`:'SP'; const padX=4*dpr, boxH=14*dpr; ctx.font=`600 ${10*dpr}px "Segoe UI", sans-serif`; const textW=Math.max(20*dpr, ctx.measureText(label).width); const boxW=textW+(padX*2); const y=geom.padT+6*dpr; ctx.fillStyle='rgba(250,204,21,.18)'; ctx.strokeStyle='rgba(250,204,21,.72)'; ctx.fillRect(x-(boxW/2), y, boxW, boxH); ctx.strokeRect(x-(boxW/2), y, boxW, boxH); ctx.fillStyle='rgba(255,248,220,.98)'; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(label, x, y+(boxH/2));} ctx.restore();}
+      if(overlayOn('audit_markers')){ctx.save(); ctx.strokeStyle='rgba(96,165,250,.34)'; ctx.lineWidth=1*dpr; for(const item of visAudit){if(overlayOn('target_markers') && item && item.changes && item.changes.temp_target_c) continue; const ts=Number(item.ts); if(!Number.isFinite(ts)||ts<t0||ts>t1) continue; const x=xOf(ts); ctx.beginPath(); ctx.moveTo(x,geom.padT); ctx.lineTo(x,h-geom.padB); ctx.stroke();} ctx.restore();}
+      if(state.hoverIdx>=0&&state.hoverIdx<pts.length){const p=pts[state.hoverIdx]; const x=xOf(Number(p.ts)); ctx.save(); ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=1*dpr; ctx.beginPath(); ctx.moveTo(x,geom.padT); ctx.lineTo(x,h-geom.padB); ctx.stroke(); for(const s of visibleSeries()){const v=num(p[s.key]); if(v===null) continue; const y=yOfSeries(s,v); ctx.fillStyle=s.color; ctx.beginPath(); ctx.arc(x,y,4*dpr,0,Math.PI*2); ctx.fill();} ctx.restore();}
+    }
+    function fmtBoilerMode(v){const s=String(v||'').trim().toUpperCase(); if(s==='AUTO') return 'Auto'; if(s==='MANUAL') return 'Ręczny'; if(s==='OFF') return 'Wyłączony'; return String(v||'-')}
+    function fmtBoilerState(v){const s=String(v||'').trim().toUpperCase(); const map={OFF:'Wyłączony',IGN_PURGE:'Rozpalanie',IGNITION:'Rozpalanie',RETRY_PURGE:'Rozpalanie',WARMUP:'Dogrzewanie',HOLD:'Podtrzymanie',BURNOUT:'Wygaszanie',ALARM:'Alarm'}; return map[s] || String(v||'-')}
+    function feederCycleText(it){
+      const kind = String(it?.cycle_kind || '').trim().toLowerCase();
+      const map = {
+        ignition: 'Rozpalanie',
+        normal_cycle: 'Zwykły cykl',
+        afterburner: 'Afterburner',
+        afterburner_cycle: 'Afterburner + cykl',
+        burnout: 'Wygaszanie',
+        alarm: 'Alarm',
+        off: 'Wyłączony',
+        other: 'Inny'
+      };
+      if(map[kind]) return map[kind];
+      const raw = String(it?.cycle_label || '').trim();
+      return raw || 'Inny';
+    }
+    function feederCycleStyle(it){
+      const kind = String(it?.cycle_kind || '').trim().toLowerCase();
+      if(kind === 'afterburner'){
+        return {fill:'rgba(168,85,247,.26)',stroke:'rgba(192,132,252,.80)',startStem:'rgba(216,180,254,.86)',endStem:'rgba(168,85,247,.86)',startFill:'rgba(216,180,254,.98)',endFill:'rgba(168,85,247,.98)',text:'#d8b4fe'};
+      }
+      if(kind === 'afterburner_cycle'){
+        return {fill:'rgba(236,72,153,.22)',stroke:'rgba(244,114,182,.82)',startStem:'rgba(251,146,60,.86)',endStem:'rgba(244,114,182,.86)',startFill:'rgba(251,146,60,.98)',endFill:'rgba(244,114,182,.98)',text:'#f9a8d4'};
+      }
+      if(kind === 'ignition'){
+        return {fill:'rgba(56,189,248,.18)',stroke:'rgba(125,211,252,.78)',startStem:'rgba(125,211,252,.82)',endStem:'rgba(56,189,248,.82)',startFill:'rgba(125,211,252,.96)',endFill:'rgba(56,189,248,.96)',text:'#7dd3fc'};
+      }
+      return {fill:'rgba(245,158,11,.28)',stroke:'rgba(251,191,36,.72)',startStem:'rgba(251,191,36,.65)',endStem:'rgba(245,158,11,.65)',startFill:'rgba(251,191,36,.98)',endFill:'rgba(245,158,11,.98)',text:'#fde68a'};
+    }
+    function flameWindowStyle(){
+      return {
+        fill:'rgba(251,146,60,.18)',
+        core:'rgba(255,196,74,.20)',
+        stroke:'rgba(255,196,74,.92)',
+        edge:'rgba(255,237,160,.98)',
+        text:'rgba(255,244,199,.98)'
+      };
+    }
+    function renderPumpLive(){
+      const body=document.getElementById('pumpLiveBody');
+      const items=Array.isArray(state.meta?.pompy?.live?.items)?state.meta.pompy.live.items:[];
+      if(!items.length){body.innerHTML='<tr><td colspan="5" class="empty">Brak bieżącego stanu pomp.</td></tr>'; return;}
+      body.innerHTML=items.map(it=>{
+        const meta=PUMP_META[it.pump]||{};
+        const want=Number(it.intent||0)===1?'ON':'OFF';
+        const on=Number(it.actual||0)===1;
+        const stateTxt=on?'WŁ.':'WYŁ.';
+        const stateColor=on?'rgba(74,222,128,.96)':'rgba(156,163,175,.95)';
+        const relayTxt=it.relay_ch!=null?`R${esc(String(it.relay_ch))}`:'-';
+        return `<tr><td><span class="mono" style="color:${esc(meta.color||'#93c5fd')}">${esc(meta.label||it.pump_label||it.pump)}</span></td><td class="mono">${esc(want)}</td><td class="mono" style="color:${esc(stateColor)}">${esc(stateTxt)}</td><td>${esc(analysisPumpReasonText(it.reason, it))}</td><td class="mono">${relayTxt}</td></tr>`;
+      }).join('');
+    }
+    function renderIntervals(){
+      const body=document.getElementById('intervalsBody');
+      const items=getVisibleIntervals().slice().reverse().slice(0,120);
+      if(!items.length){
+        const allItems=Array.isArray(state.intervals)?state.intervals:[];
+        const last=allItems.length ? allItems[allItems.length-1] : null;
+        const hint=last
+          ? ` Brak cykli podajnika w aktualnym widoku. Ostatni zapisany cykl: ${esc(fmtTs(last.start_ts))} - ${esc(fmtTs(last.end_ts))}.`
+          : ' Brak cykli podajnika w aktualnym widoku.';
+        body.innerHTML=`<tr><td colspan="7" class="empty">${hint}</td></tr>`;
+        return;
+      }
+      body.innerHTML=items.map(it=>{const style=feederCycleStyle(it); return `<tr><td class="mono">${esc(fmtTs(it.start_ts))}</td><td class="mono">${esc(fmtTs(it.end_ts))}</td><td class="mono">${esc(Number(it.duration_s||0).toFixed(2))} s</td><td class="mono">${it.pause_from_prev_off_s!=null?esc(Number(it.pause_from_prev_off_s).toFixed(2)):'-'} s</td><td class="mono">${it.temp_on_c!=null?esc(Number(it.temp_on_c).toFixed(1)):'-'} / ${it.temp_off_c!=null?esc(Number(it.temp_off_c).toFixed(1)):'-'}</td><td><span class="mono" style="color:${esc(style.text)}">${esc(feederCycleText(it))}</span></td><td>${esc(fmtBoilerMode(it.mode))} / ${esc(fmtBoilerState(it.state))}</td></tr>`}).join('')
+    }
+      function renderPumpIntervals(){const body=document.getElementById('pumpIntervalsBody'); const items=getVisiblePumpIntervals().slice().reverse().slice(0,160); if(!items.length){body.innerHTML='<tr><td colspan="6" class="empty">Brak cykli pomp w aktualnym widoku.</td></tr>'; return;} body.innerHTML=items.map(it=>{const meta=PUMP_META[it.pump]||{}; const open=pumpIntervalIsOpen(it); const clipped=!!it.duration_clipped; const startUnknown=!!it.start_unknown; const startTxt=startUnknown?'< start nieznany >':((it.starts_before_range||pumpIntervalStartsBeforeView(it))?'< przed zakresem >':esc(fmtTs(it.start_ts))); const endTxt=open?'trwa':(pumpIntervalEndsAfterView(it)?'< po zakresie >':esc(fmtTs(it.end_ts))); const endForDuration=open?viewEnd():pumpIntervalEndTs(it); const startForDuration=Number(it.start_ts||0); const liveDuration=(Number.isFinite(startForDuration)&&Number.isFinite(endForDuration)&&endForDuration>=startForDuration)?(endForDuration-startForDuration):Number(it.duration_s||0); const durPrefix=(clipped||pumpIntervalStartsBeforeView(it)||pumpIntervalEndsAfterView(it))?'>= ':''; const durTxt=startUnknown?`?${open?' (trwa)':''}`:`${durPrefix}${esc(Number(liveDuration||0).toFixed(2))} s${open?' (trwa)':''}`; return `<tr><td><span class="mono" style="color:${esc(meta.color||'#93c5fd')}">${esc(meta.label||it.pump_label||it.pump)}</span></td><td class="mono">${startTxt}</td><td class="mono">${endTxt}</td><td class="mono">${durTxt}</td><td class="mono">${it.pause_from_prev_off_s!=null?esc(Number(it.pause_from_prev_off_s).toFixed(2)):'-'} s</td><td>${esc(analysisPumpReasonText(it.reason_on, it))} / ${esc(open?'-':analysisPumpReasonText(it.reason_off, it))}</td></tr>`}).join('')}
+      function renderFlameIntervals(){const body=document.getElementById('flameIntervalsBody'); const items=getVisibleFlameIntervals().slice().reverse().slice(0,160); if(!items.length){body.innerHTML='<tr><td colspan="5" class="empty">Brak wykrytego płomienia w aktualnym widoku.</td></tr>'; return;} body.innerHTML=items.map(it=>{const open=flameIntervalIsOpen(it); const clipped=!!it.duration_clipped; const startActual=Number(it.start_ts); const startEff=Number(it.start_ts_effective ?? it.start_ts); const endActual=Number(it.end_ts); const endEff=flameIntervalEndTs(it); const startTxt=(it.starts_before_range||flameIntervalStartsBeforeView(it))?'< przed zakresem >':esc(fmtTs(startActual)); const endTxt=open?'trwa':(flameIntervalEndsAfterView(it)?'< po zakresie >':esc(fmtTs(endActual))); const liveDuration=(Number.isFinite(startEff)&&Number.isFinite(endEff)&&endEff>=startEff)?(endEff-startEff):Number(it.duration_s||0); const durPrefix=(clipped||flameIntervalStartsBeforeView(it)||flameIntervalEndsAfterView(it))?'>= ':''; const durTxt=`${durPrefix}${esc(Number(liveDuration||0).toFixed(2))} s${open?' (trwa)':''}`; const modeTxt=`${String(it.mode||'-') || '-'} / ${String(it.state||'-') || '-'}`; const srcRaw=String(it.source||'-') || '-'; const srcTxt=srcRaw==='history_rebuild'?'historia (przybliżone)':srcRaw; const approxTxt=(it.approximate||srcRaw==='history_rebuild')?`<span class="muted">rozdz. ${esc(Number(it.sample_period_s||2).toFixed(1))} s</span>`:''; return `<tr><td class="mono">${startTxt}</td><td class="mono">${endTxt}</td><td class="mono">${durTxt}</td><td class="mono">${it.pause_from_prev_off_s!=null?esc(Number(it.pause_from_prev_off_s).toFixed(2)):'-'} s</td><td>${esc(srcTxt)}${approxTxt?`<br>${approxTxt}`:''}<br><span class="muted">${esc(modeTxt)}</span></td></tr>`}).join('')}
+    function auditEntrySourceText(item){
+      const path=String(item?.path||'').trim();
+      const event=String(item?.event||'').trim().toLowerCase();
+      if(path==='/api/control/profile') return 'API: profil';
+      if(path==='/api/control/schedule') return 'API: harmonogram';
+      if(path==='/api/setpoints') return 'API: nastawy';
+      if(path==='/api/config') return 'API: config';
+      if(path.toUpperCase()==='STM' || event.endsWith('_stm') || String(item?.source||'').trim().toLowerCase()==='stm_poll') return 'STM';
+      return path || event || '-';
+    }
+    function targetEventContextText(item){
+      const ctx=[];
+      const profileOld=String(item?.profile_old||'').trim();
+      const profileNew=String(item?.profile_new||'').trim();
+      if(profileOld || profileNew){
+        ctx.push(profileOld && profileNew ? `profil ${profileOld} -> ${profileNew}` : `profil ${profileNew || profileOld}`);
+      }
+      const schOld=num(item?.schedule_enabled_old);
+      const schNew=num(item?.schedule_enabled_new);
+      if(schOld!==null || schNew!==null){
+        const oldTxt=schOld===null?'-':(schOld? 'ON':'OFF');
+        const newTxt=schNew===null?'-':(schNew? 'ON':'OFF');
+        ctx.push(`harm. ${oldTxt} -> ${newTxt}`);
+      }
+      const otherKeys=(Array.isArray(item?.changed_keys)?item.changed_keys:[]).filter(k=>k && k!=='temp_target_c' && k!=='profile_active' && k!=='schedule_enabled');
+      if(otherKeys.length) ctx.push(otherKeys.slice(0,2).join(', '));
+      return ctx.join(' / ') || '-';
+    }
+    function renderTargetEvents(){
+      const body=document.getElementById('targetEventsBody');
+      const items=getVisibleTargetEvents().slice(0,120);
+      if(!items.length){body.innerHTML='<tr><td colspan="4" class="empty">Brak zmian SP_TARGET w aktualnym widoku.</td></tr>'; return;}
+      body.innerHTML=items.map(item=>{
+        const oldV=num(item.old_c);
+        const newV=num(item.new_c);
+        const delta=(oldV!==null && newV!==null)?`${oldV.toFixed(1)} -> ${newV.toFixed(1)} °C`:'-';
+        return `<tr><td class="mono">${esc(fmtTs(item.ts))}</td><td class="mono">${esc(delta)}</td><td>${esc(String(item.source_text||auditEntrySourceText(item)))}</td><td>${esc(targetEventContextText(item))}</td></tr>`;
+      }).join('');
+    }
+    function renderAudit(){const body=document.getElementById('auditBody'); const items=getVisibleAudit().slice(0,120); if(!items.length){body.innerHTML='<tr><td colspan="4" class="empty">Brak zmian nastaw w aktualnym widoku.</td></tr>'; return;} const rows=[]; for(const item of items){const changes=item.changes||{}; const keys=Object.keys(changes); if(!keys.length){rows.push(`<tr><td class="mono">${esc(fmtTs(item.ts))}</td><td>${esc(auditEntrySourceText(item))}</td><td>-</td><td class="mono">brak diffu</td></tr>`); continue;} const max=Math.min(3,keys.length); for(let i=0;i<max;i++){const key=keys[i]; const ch=changes[key]||{}; rows.push(`<tr><td class="mono">${i===0?esc(fmtTs(item.ts)):''}</td><td>${i===0?esc(auditEntrySourceText(item)):''}</td><td>${esc(key)}</td><td class="mono">${esc(JSON.stringify(ch.old))} → ${esc(JSON.stringify(ch.new))}</td></tr>`);}} body.innerHTML=rows.join('')}
+    function statusEventSourceText(item){
+      const actorSource=String(item?.actor_source||'').trim().toLowerCase();
+      const requestLabel=String(item?.request_label||'').trim();
+      const origin=String(item?.origin||'').trim();
+      if(actorSource==='control_request') return requestLabel || 'Operator';
+      if(origin) return origin;
+      return 'sterownik';
+    }
+    function renderStatusEvents(){
+      const body=document.getElementById('statusEventsBody');
+      const items=getVisibleStatusEvents().slice(0,120);
+      if(!items.length){
+        body.innerHTML='<tr><td colspan="5" class="empty">Brak zmian statusu w aktualnym widoku.</td></tr>';
+        return;
+      }
+      body.innerHTML=items.map(item=>{
+        const actor=String(item?.actor||'').trim() || 'Sterownik';
+        const detail=String(item?.detail||'').trim() || '-';
+        const title=String(item?.title||'').trim() || 'Zmiana statusu';
+        return `<tr><td class="mono">${esc(fmtTs(item.ts))}</td><td>${esc(title)}</td><td>${esc(actor)}</td><td>${esc(statusEventSourceText(item))}</td><td>${esc(detail)}</td></tr>`;
+      }).join('');
+    }
+    function updateStats(meta){
+      const dayRange=parseSelectedDayRange(state.selectedDay);
+      const label=dayRange?new Date(dayRange.startTs*1000).toLocaleDateString('pl-PL',{day:'2-digit',month:'2-digit',year:'numeric'}):(state.hours===1?'1h':`${state.hours}h`);
+      document.getElementById('statRange').textContent=label;
+        document.getElementById('statPoints').textContent=String((state.visiblePoints||state.points||[]).length);
+        document.getElementById('statIntervals').textContent=String(getVisibleIntervals().length);
+        document.getElementById('statPumpIntervals').textContent=String(getVisiblePumpIntervals().length);
+      document.getElementById('statAudit').textContent=String(getVisibleAudit().length);
+      document.getElementById('statStatusEvents').textContent=String(getVisibleStatusEvents().length);
+      document.getElementById('metaHistory').textContent=meta?.history?.source||'-';
+      document.getElementById('metaStride').textContent=String(meta?.history?.stride??'-');
+      document.getElementById('metaSample').textContent=`${meta?.history?.sample_period_s??'-'} s`;
+      const totalOn=getVisibleIntervals().reduce((acc,it)=>acc+Number(it.duration_s||0),0);
+      const pumpOn=getVisiblePumpIntervals().reduce((acc,it)=>acc+Number(it.duration_s||0),0);
+      document.getElementById('metaFeederOn').textContent=`${totalOn.toFixed(1)} s`;
+      document.getElementById('metaPumpOn').textContent=`${pumpOn.toFixed(1)} s`;
+    }
+    function viewIsFollowingLive(prevFullEndTs){
+      const ve = Number(state.viewEndTs);
+      const prevEnd = Number(prevFullEndTs);
+      if(!Number.isFinite(ve) || !Number.isFinite(prevEnd)) return true;
+      return Math.abs(ve - prevEnd) <= 20;
+    }
+    async function loadData(opts={}){
+      const preserveView = opts && opts.preserveView === true;
+      const silent = opts && opts.silent === true;
+      const reqId = ++state.loadSeq;
+      if(!silent) setStatus('Ładowanie danych...');
+      const prevFullStartTs = Number(state.fullStartTs);
+      const prevFullEndTs = Number(state.fullEndTs);
+      const prevViewStartTs = Number(state.viewStartTs);
+      const prevViewEndTs = Number(state.viewEndTs);
+      const followLive = preserveView ? viewIsFollowingLive(prevFullEndTs) : false;
+      try{
+        const dayRange=parseSelectedDayRange(state.selectedDay);
+        const limits=requestLimits();
+        const buildQs=(historyOnly=false)=>{
+          const qs=new URLSearchParams();
+          if(dayRange){qs.set('hours','24'); qs.set('start_ts', String(dayRange.startTs)); qs.set('end_ts', String(dayRange.endTs));}
+          else{qs.set('hours', String(state.hours));}
+          qs.set('max_points', String(limits.maxPoints));
+          if(historyOnly){
+            qs.set('max_events','0'); qs.set('max_audit','0'); qs.set('max_target_events','0'); qs.set('max_status_events','0');
+          }else{
+            qs.set('max_events', String(limits.maxEvents)); qs.set('max_audit', String(limits.maxAudit)); qs.set('max_target_events', String(limits.maxTargetEvents)); qs.set('max_status_events', String(limits.maxStatusEvents));
+          }
+          return qs;
+        };
+        const applyPayload=(data, detailsMode='full')=>{
+          state.points=sanitizeAnalysisPoints(Array.isArray(data?.history?.points)?data.history.points:[]);
+          state.intervals=detailsMode==='full' && Array.isArray(data?.podajnik?.intervals)?data.podajnik.intervals:[];
+          state.pumpIntervals=detailsMode==='full' && Array.isArray(data?.pompy?.intervals)?data.pompy.intervals:[];
+          state.flameIntervals=detailsMode==='full' && Array.isArray(data?.flame?.intervals)?data.flame.intervals:[];
+          state.audit=detailsMode==='full' && Array.isArray(data?.audit?.items)?data.audit.items:[];
+          state.targetEvents=detailsMode==='full' && Array.isArray(data?.target_events?.items)?data.target_events.items:[];
+          state.statusEvents=detailsMode==='full' && Array.isArray(data?.status_events?.items)?data.status_events.items:[];
+          state.meta=data;
+          state.appliedLoadSeq=reqId;
+          state.fullStartTs=Number(data?.start_ts ?? data?.history?.start_ts ?? (state.points[0]?.ts ?? 0));
+          state.fullEndTs=Number(data?.end_ts ?? data?.history?.end_ts ?? (state.points[state.points.length-1]?.ts ?? 0));
+          normalizeMeasurementSelection();
+          if(preserveView && detailsMode==='full' && Number.isFinite(prevViewStartTs) && Number.isFinite(prevViewEndTs)){
+            const span = Math.max(1, prevViewEndTs - prevViewStartTs);
+            if(followLive){
+              setViewWindow(state.fullEndTs - span, state.fullEndTs);
+            }else{
+              const shift = Number.isFinite(prevFullStartTs) ? (state.fullStartTs - prevFullStartTs) : 0;
+              setViewWindow(prevViewStartTs + shift, prevViewEndTs + shift);
+            }
+          }else{
+            state.viewStartTs=state.fullStartTs;
+            state.viewEndTs=state.fullEndTs;
+            refreshVisibleCaches();
+          }
+          state.hoverIdx=-1;
+          draw();
+          renderMeasurementInfo();
+          refreshPanels();
+        };
+
+        if(!silent && !preserveView){
+          const lightRes=await fetch(`/api/analysis/timeline?${buildQs(true).toString()}`,{cache:'no-store'});
+          if(!lightRes.ok) throw new Error(`HTTP ${lightRes.status}`);
+          const lightData=await lightRes.json();
+          if(reqId !== state.loadSeq) return;
+          applyPayload(lightData, 'history');
+          setStatus(`Załadowano wykres: ${state.points.length} próbek. Dociągam szczegóły…`);
+        }
+
+        const res=await fetch(`/api/analysis/timeline?${buildQs(false).toString()}`,{cache:'no-store'});
+        if(!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data=await res.json();
+        if(reqId !== state.loadSeq) return;
+        applyPayload(data, 'full');
+        const activePumps=Number(state.meta?.pompy?.live?.active_count||0);
+        setStatus(`Załadowano ${state.points.length} próbek, ${state.intervals.length} cykli podajnika, ${state.pumpIntervals.length} cykli pomp, ${state.flameIntervals.length} okien płomienia, ${state.targetEvents.length} zmian SP_TARGET, ${state.statusEvents.length} zmian statusu, ${activePumps} pomp live i ${state.audit.length} zmian nastaw.`);
+      }catch(err){
+        if(reqId !== state.loadSeq) return;
+        if(!silent){
+          state.points=[]; state.intervals=[]; state.pumpIntervals=[]; state.flameIntervals=[]; state.audit=[]; state.targetEvents=[]; state.statusEvents=[]; state.meta=null; state.fullStartTs=null; state.fullEndTs=null; state.viewStartTs=null; state.viewEndTs=null; state.visiblePoints=[]; state.visibleIntervals=[]; state.visiblePumpIntervals=[]; state.visibleFlameIntervals=[]; state.visibleAudit=[]; state.visibleTargetEvents=[]; state.visibleStatusEvents=[]; state.measure.aTs=null; state.measure.bTs=null; draw(); renderMeasurementInfo(); updateStats(null); renderPumpLive(); renderIntervals(); renderPumpIntervals(); renderFlameIntervals(); renderTargetEvents(); renderAudit(); renderStatusEvents();
+        }
+        setStatus(`Błąd ładowania: ${err?.message||err}`);
+      }
+    }
+    function scheduleAutoRefresh(){
+      try{ if(state.refreshTimer) clearInterval(state.refreshTimer); }catch(_e){}
+      state.refreshTimer = setInterval(()=>{
+        if(document.hidden) return;
+        if(state.drag || state.pinch) return;
+        if(state.selectedDay) return;
+        if(!viewIsFollowingLive(state.fullEndTs)) return;
+        loadData({ preserveView:true, silent:true });
+      }, AUTO_REFRESH_MS);
+    }
+    document.getElementById('refreshBtn')?.addEventListener('click', ()=>loadData());
+    document.getElementById('resetZoomBtn')?.addEventListener('click', resetZoom);
+    document.getElementById('resetMeasureBtn')?.addEventListener('click', clearMeasurementSelection);
+    document.querySelectorAll('#rangeSeg [data-hours]').forEach(btn=>btn.addEventListener('click',()=>{clearDaySelection(); state.hours=Number(btn.dataset.hours||24); document.querySelectorAll('#rangeSeg .btn').forEach(el=>el.classList.remove('isOn')); btn.classList.add('isOn'); loadData();}));
+    document.getElementById('dayPicker')?.addEventListener('change',(ev)=>{const dayStr=String(ev.target?.value||'').trim(); if(setSelectedDay(dayStr)) loadData();});
+    document.getElementById('todayBtn')?.addEventListener('click',()=>{const dayStr=localDateInputValue(new Date()); if(setSelectedDay(dayStr)) loadData();});
+    canvas.addEventListener('wheel',(ev)=>{if(!chartGeom||!state.points.length) return; const anchorTs=tsFromClientX(ev.clientX); if(anchorTs===null) return; ev.preventDefault(); const zoomFactor=ev.deltaY < 0 ? 0.85 : 1.18; zoomAt(anchorTs, zoomFactor); updateTooltip(ev.clientX, ev.clientY);},{passive:false});
+    canvas.addEventListener('mousedown',(ev)=>{if(ev.button!==0 || !chartGeom || !state.points.length) return; ev.preventDefault(); beginDrag(ev.clientX, ev.clientY);});
+    window.addEventListener('mouseup',()=>{state.suppressClick=!!state.drag?.moved; endDrag(); if(state.suppressClick){ setTimeout(()=>{state.suppressClick=false;},0); }});
+    canvas.addEventListener('click',(ev)=>{if(state.suppressClick || !chartGeom || !state.points.length) { state.suppressClick=false; return; } const ts=tsFromClientX(ev.clientX); if(ts===null) return; setMeasurementFromTs(ts); tip.style.display='none';});
+    canvas.addEventListener('mousemove',(ev)=>{if(!chartGeom||!state.points.length) return; if(state.drag){panDrag(ev.clientX, ev.clientY); updateTooltip(ev.clientX,ev.clientY); return;} const ts=tsFromClientX(ev.clientX); if(ts===null) return; const nextIdx=nearestPointIndex(ts); if(nextIdx!==state.hoverIdx){state.hoverIdx=nextIdx; draw();} updateTooltip(ev.clientX,ev.clientY);});
+    canvas.addEventListener('mouseleave',()=>{if(state.drag) return; if(state.hoverIdx!==-1){state.hoverIdx=-1; draw();} tip.style.display='none';});
+    canvas.addEventListener('dblclick',()=>{resetZoom(); tip.style.display='none';});
+    canvas.addEventListener('touchstart',(ev)=>{if(ev.touches&&ev.touches.length===2){const a=ev.touches[0], b=ev.touches[1]; const midX=(a.clientX+b.clientX)/2; state.pinch={startDist:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),startStartTs:viewStart(),startEndTs:viewEnd(),anchorTs:tsFromClientX(midX) ?? ((viewStart()+viewEnd())/2)}; endDrag();} else if(ev.touches&&ev.touches[0]){const t=ev.touches[0]; beginDrag(t.clientX, t.clientY); const ts=tsFromClientX(t.clientX); const nextIdx=nearestPointIndex(ts); if(nextIdx!==state.hoverIdx){state.hoverIdx=nextIdx; draw();} updateTooltip(t.clientX,t.clientY);} ev.preventDefault();},{passive:false});
+    canvas.addEventListener('touchmove',(ev)=>{if(ev.touches&&ev.touches.length===2&&state.pinch){const a=ev.touches[0], b=ev.touches[1]; const dist=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY); if(dist>0 && state.pinch.startDist>0){const factor=state.pinch.startDist/dist; const span=(state.pinch.startEndTs-state.pinch.startStartTs)*factor; const ratio=(state.pinch.anchorTs-state.pinch.startStartTs)/Math.max(1,state.pinch.startEndTs-state.pinch.startStartTs); setViewWindow(state.pinch.anchorTs-span*ratio, state.pinch.anchorTs+span*(1-ratio));}} else if(ev.touches&&ev.touches[0]&&state.drag){const t=ev.touches[0]; panDrag(t.clientX,t.clientY); if(!state.drag.moved){const ts=tsFromClientX(t.clientX); const nextIdx=nearestPointIndex(ts); if(nextIdx!==state.hoverIdx){state.hoverIdx=nextIdx; draw();} updateTooltip(t.clientX,t.clientY);} else {tip.style.display='none';}} ev.preventDefault();},{passive:false});
+    canvas.addEventListener('touchend',(ev)=>{if(!ev.touches || ev.touches.length<2) state.pinch=null; if(!ev.touches || ev.touches.length===0){const moved=!!state.drag?.moved; const touch=ev.changedTouches&&ev.changedTouches[0]?ev.changedTouches[0]:null; endDrag(); if(!moved && touch){const ts=tsFromClientX(touch.clientX); if(ts!==null) setMeasurementFromTs(ts);} if(state.hoverIdx!==-1){state.hoverIdx=-1; draw();} tip.style.display='none';}} ,{passive:false});
+    canvas.addEventListener('touchcancel',()=>{state.pinch=null; endDrag(); if(state.hoverIdx!==-1){state.hoverIdx=-1; draw();} tip.style.display='none';},{passive:false});
+    const dayPickerEl=document.getElementById('dayPicker'); if(dayPickerEl && !dayPickerEl.value) dayPickerEl.value=localDateInputValue(new Date());
+    renderMeasurementInfo();
+    window.addEventListener('resize',resizeCanvas); buildChips(); resizeCanvas(); scheduleAutoRefresh(); loadData();
+  </script>
+</body>
+</html>
